@@ -1,0 +1,3 @@
+run_id,method,alpha,seed,round,val_acc,val_loss,train_loss,update_norm,client_drift,bytes_up,wall_s
+fedyogi_repeat2,fedyogi,0.5,0,1,0.100000,2.433915,2.087920,0.298313,0.413100,112152,0.315
+fedyogi_repeat2,fedyogi,0.5,0,2,0.100000,2.506676,2.064900,0.196127,0.499422,112152,0.337

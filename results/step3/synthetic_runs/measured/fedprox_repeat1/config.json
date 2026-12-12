@@ -1,0 +1,59 @@
+{
+  "run_id": "fedprox_repeat1",
+  "cfg": {
+    "method": "fedprox",
+    "alpha": 0.5,
+    "seed": 0,
+    "rounds": 2,
+    "n_clients": 5,
+    "clients_per_round": 3,
+    "epochs": 1,
+    "batch_size": 16,
+    "width": 8,
+    "client_lr": 0.05,
+    "server_lr": 1.0,
+    "mu": 0.01,
+    "tau": 0.001,
+    "beta1": 0.9,
+    "beta2": 0.99,
+    "momentum": 0.9,
+    "phase": "pilot",
+    "evaluate_test": false,
+    "eval_batch_size": 100,
+    "protocol_version": "1.0"
+  },
+  "seeds": {
+    "partition_seed": 0,
+    "init_seed": 1000,
+    "sample_seed": 2000,
+    "order_seed": 3000
+  },
+  "n_params": 9346,
+  "model": "SmallCNN(width=8, GroupNorm)",
+  "git_commit": "e8793353a17087e363d10e7d11657ab10e58332c",
+  "python": "3.14.7",
+  "torch": "2.11.0",
+  "numpy": "2.5.5",
+  "config_sha256": "057094042912cfcee243f5f278888af448d51640a2c9455b1caa44319ba3c4d9",
+  "source_sha256": "7ffa903c8f8eda3965315f4d9651d69710cd429178c42e5ff45356b751c45468",
+  "runtime_sha256": "7a71c8207655cb0ab61c8c1277d5c267e0a24434390a500ffe395583b1f29601",
+  "git_dirty": true,
+  "packages": {
+    "torch": "2.11.0",
+    "torchvision": "0.26.0",
+    "numpy": "2.5.5",
+    "matplotlib": "3.11.2",
+    "pytest": "9.2.0"
+  },
+  "device": "cpu",
+  "gpu": "arm",
+  "command": "scripts/verify_step3.py --out results/step3",
+  "started": "2026-12-12T12:24:00.069221+00:00",
+  "client_sizes": [
+    133,
+    126,
+    168,
+    128,
+    245
+  ]
+}

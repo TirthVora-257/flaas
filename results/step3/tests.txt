@@ -1,0 +1,13 @@
+......................................                                   [100%]
+============================= slowest 10 durations =============================
+3.87s call     tests/test_core.py::test_all_methods_run_and_log_expected_files
+2.53s call     tests/test_core.py::test_fedprox_mu_zero_equals_fedavg
+2.14s call     tests/test_core.py::test_same_seed_same_curve_and_different_seed_differs
+1.54s call     tests/test_core.py::test_fedprox_keeps_local_models_closer_to_global
+0.80s call     tests/test_protocol.py::test_interrupted_run_is_explicitly_archived_before_restart
+0.45s call     tests/test_protocol.py::test_validation_only_has_no_test_access_columns_or_stdout
+0.43s call     tests/test_protocol.py::test_explicit_final_phase_logs_test_metrics
+0.43s call     tests/test_protocol.py::test_runtime_change_rejected_for_execution
+0.42s call     tests/test_protocol.py::test_nonfinite_evaluation_records_divergence
+0.42s call     tests/test_protocol.py::test_existing_run_cannot_be_overwritten_or_reused_with_new_config
+38 passed in 16.57s

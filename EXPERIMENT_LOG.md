@@ -18,17 +18,32 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Milestone | Status | Evidence / next action |
 | --- | --- | --- |
 | Source and plan review | Complete | `REVIEW_FINDINGS.md` |
-| Existing synthetic tests | Passed in clean project environment | 11 passed in 16.32 seconds; no pytest warnings |
+| Existing synthetic tests | Passed with protocol regressions | 38 passed; JUnit 16.562 s; `results/step3/tests.xml` |
 | GitHub and initial commit | Complete | Private repository: https://github.com/TirthVora-257/flaas; initial commit `608bedc`, branch `main` |
 | Clean environment and lockfile | Complete | `.venv`, `requirements-lock.txt`; Python 3.14.7, Apple M4, MPS available |
-| Protocol corrections | Pending | Validation-only tuning, budget policy, result identity, selection guards |
+| Protocol corrections | Complete | Protocol 1.0, source commit `e879335`, 38 passing tests; profile choice pending step 4 |
 | Measured pilot and profile | Pending | Record seconds/round and memory |
 | Primary tuning | Pending | 36 base configurations |
 | Winners and targets frozen | Pending | Commit before final test evaluation |
 | Final runs | Pending | Expected count depends on profile |
 | Sensitivity checks | Pending | Keep separate from primary winners |
 | Audited tables and figures | Pending | Rebuild from versioned raw logs |
-| Results summary and paper draft | Pending | Claims grounded in actual results |
+| Results summary and paper draft | Methods drafted | `docs/PAPER_DRAFT.md`; research Results pending |
+
+## Step 3 completion - 12 December 2026, verification started 17:53 IST
+
+- Scientific source/protocol commit: `e8793353a17087e363d10e7d11657ab10e58332c`. This commit was created before the saved verification/benchmark run so every retained synthetic run points to its owning code.
+- Implemented validation-only pilots, tuning and sensitivity; exactly nine eligible primary configurations per method; separate follow-ups; valid-complete winner selection; frozen target/winner gates before final test loading; configuration/source/runtime/device checks; explicit archival/restart; finite-metric failure reasons; manifest-aware analysis; and completed-seed curves without failed-seed truncation.
+- Added `docs/PROTOCOL.md` with precise H1-H4 definitions and target/censoring rules, and `docs/PAPER_DRAFT.md` with Setup and Methods. No empirical research results are claimed.
+- Final saved test run: **38 passed**, zero failures/errors/skips. JUnit suite duration **16.562 s**; pytest display **16.57 s**; parent-measured command wall time **17.595 s**. Dependency check passed. Tuning dry run listed **36 jobs** and loaded no data.
+- Synthetic benchmark: two CPU threads, 800 training / 100 validation / zero test examples, width 8 (**9,346 parameters**), five clients / three participants, batch 16, two rounds/run, one warmup plus three measured repeats per primary method. All **16 attempts** completed; **24 measured rounds** exclude eight warmup rounds.
+- Median seconds/round: FedAvg **0.325**, FedProx **0.338**, FedAdam **0.3505**, FedYogi **0.336**. Observed individual-round range across methods: **0.312-0.473 s**. These small-workload measurements are not CIFAR-10 runtime estimates and do not select the compute profile.
+- Verification parent-process peak RSS: **329,351,168 bytes (314.094 MiB)**; includes imports and synthetic benchmark, excludes the pytest child. Default research model: **141,034 parameters**, analytical upload **5,641,360 bytes/round** for ten clients.
+- Artifacts: `results/step3/README.md`, `summary.json`, `benchmarks.csv`, raw test/dependency/dry-run logs, JUnit XML, 16 sets of synthetic run artifacts, `report.html`, `verification.png`, `benchmarks.png` and `artifact-sha256.json`. Screenshots are captures of the measured HTML report, not fabricated terminal screenshots. Both images were visually inspected.
+- Capturing screenshots used temporary Playwright tooling under `/tmp/flaas-capture` and installed Chrome; no training dependencies were added. `.venv` and scientific dependencies remain unchanged.
+- Confirmed all retained synthetic configs reference the same source hash/commit and have no test columns; no CIFAR-10 `data/` directory exists.
+- Updated the Google lab notebook with status, revised hypothesis rules, benchmark limitations and evidence links: https://docs.google.com/document/d/1HrCOOqiouHOwg4Y64fCAqpVFg6vtq3UUYucxQdXXlQw/edit?tab=t.0.
+- Next: **step 4**. Measure validation-only CIFAR-10 pilot timing, memory and learning behavior across the four methods, then select and commit a compute profile before tuning. Real-data accuracy/timing and accelerator training remain unverified.
 
 ## Session record template
 
