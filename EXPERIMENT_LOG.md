@@ -22,7 +22,7 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | GitHub and initial commit | Complete | Private repository: https://github.com/TirthVora-257/flaas; initial commit `608bedc`, branch `main` |
 | Clean environment and lockfile | Complete | `.venv`, `requirements-lock.txt`; Python 3.14.7, Apple M4, MPS available |
 | Protocol corrections | Complete | Protocol 1.0, source commit `e879335`, 38 passing tests; profile choice pending step 4 |
-| Measured pilot and profile | Pending | Record seconds/round and memory |
+| Measured pilot and profile | Complete | Apple M4 MPS, profile B, evaluation batch 500. [Measured evidence](results/step4/README.md). |
 | Primary tuning | Pending | 36 base configurations |
 | Winners and targets frozen | Pending | Commit before final test evaluation |
 | Final runs | Pending | Expected count depends on profile |
@@ -44,6 +44,23 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 - Confirmed all retained synthetic configs reference the same source hash/commit and have no test columns; no CIFAR-10 `data/` directory exists.
 - Updated the Google lab notebook with status, revised hypothesis rules, benchmark limitations and evidence links: https://docs.google.com/document/d/1HrCOOqiouHOwg4Y64fCAqpVFg6vtq3UUYucxQdXXlQw/edit?tab=t.0.
 - Next: **step 4**. Measure validation-only CIFAR-10 pilot timing, memory and learning behavior across the four methods, then select and commit a compute profile before tuning. Real-data accuracy/timing and accelerator training remain unverified.
+
+## Step 4 validation pilot and profile decision, 12–13 December 2026 IST
+
+Four three-round CIFAR-10 validation pilots completed on Apple M4 MPS at alpha 0.5, seed 0 and evaluation batch 500. The 45,000/5,000 train/validation tensors and identical partitions were verified. The 10,000-image holdout remains reserved for final evaluation. Run code was commit `3e34d02` and the run metadata flags newly created evidence files in the working tree. The scientific source was unchanged during the pilots.
+
+| Method | Steady seconds/round | Round 3 validation accuracy | Peak footprint (GiB) |
+| --- | --- | --- | --- |
+| FedAvg | 15.32 | 22.84% | 4.14 (repeat) |
+| FedProx | 16.41 | 22.86% | 4.01 |
+| FedAdam | 15.17 | 23.40% | 4.08 |
+| FedYogi | 15.25 | 23.42% | 4.26 |
+
+Steady timing averages rounds 2 and 3. Setup took 1,311.08 seconds including the initial download. The 10,000-example inference proxy took a warm median of 3.200 seconds using two validation passes. Peak footprint comes from macOS `time -l`. A duplicate retry was rejected by the output guard, but it replaced FedAvg’s first console log. A fresh run recovered memory evidence and measured 19.76 steady seconds per round. All original CSVs were preserved.
+
+Profile B is frozen for the current project plan. Its estimate is 20.26 hours primary, 22.83 hours with all follow-ups, and 26.26 hours after a 15% runtime buffer. Substituting the slower FedAvg repeat yields 27.89 buffered hours. Profile A reached 33.44 buffered hours. Profile B omits alpha 1.0 and keeps all methods, seeds, and round horizons fixed. H1 is partially evaluated. Estimates use the pilot partition and a proxy for extra final-evaluation cost. See the [pilot report and screenshots](results/step4/README.md) for raw logs, data source and profile calculations.
+
+Step 5 starts with a 36-job tuning grid at alpha 0.5, seed 100 and 50 rounds per job. Use `--device mps --eval_batch_size 500` for the tuning run. Pass `--eval_batch_size 500` to `pick-best` and to subsequent follow-ups and finals. Primary tuning has yet to start.
 
 ## Session record template
 

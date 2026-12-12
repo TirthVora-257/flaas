@@ -1,0 +1,20 @@
+Download progress omitted (completed at 100%).
+{'x_train': (45000, 3, 32, 32), 'y_train': (45000,), 'x_val': (5000, 3, 32, 32), 'y_val': (5000,)} download_and_prepare_s 1311.077755708
+     1313.24 real         5.75 user         4.53 sys
+          1067679744  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              233236  page reclaims
+                6247  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  37  messages sent
+               73245  messages received
+                   0  signals received
+               49626  voluntary context switches
+               56765  involuntary context switches
+         26518252157  instructions retired
+         18195018572  cycles elapsed
+          4268346080  peak memory footprint

@@ -1,0 +1,4 @@
+run_id,method,alpha,seed,round,val_acc,val_loss,train_loss,update_norm,client_drift,bytes_up,wall_s
+fedprox_a0.5_s0,fedprox,0.5,0,1,0.177000,2.267759,1.705785,0.414415,0.651877,5641360,16.361
+fedprox_a0.5_s0,fedprox,0.5,0,2,0.218000,2.042668,1.676905,0.470909,0.664173,5641360,16.118
+fedprox_a0.5_s0,fedprox,0.5,0,3,0.228600,2.030029,1.575302,0.407639,0.627529,5641360,16.707

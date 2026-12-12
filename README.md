@@ -1,6 +1,6 @@
 # FLaaS: tuning-matched federated optimizer comparison
 
-**Status (12 December 2026):** protocol safeguards implemented; synthetic verification and evidence are recorded in [results/step3](results/step3/README.md). CIFAR-10 experiments have not started. Next: measure validation-only pilot runs and choose a compute profile.
+**Status (13 December 2026):** CIFAR-10 validation pilots complete. [Profile B selected](results/step4/README.md) on Apple M4 MPS with evaluation batch 500. Primary tuning is next.
 
 A plain-PyTorch, single-process comparison of FedAvg, FedProx, FedAdam and FedYogi on CIFAR-10 under Dirichlet label skew. This is a simulation study, not a deployed service. Full design: 20 clients, 10 participants/round, one local epoch, GroupNorm CNN (141,034 parameters), alpha {0.1,0.5,1.0}, three reporting seeds. Methods share partition, initialization, participation and data order for a given seed.
 
@@ -31,19 +31,19 @@ The validated baseline is Python 3.14.7 on macOS arm64. Use platform-appropriate
 python run.py --method fedavg --alpha 0.5 --seed 0 --rounds 3 --out_root scratch/pilot_v1
 ```
 
-`run.py` cannot enable test evaluation. Inspect validation metrics and `wall_s`; download/preprocessing are outside the round timer. Benchmark every primary method and memory use before choosing profile A-D. Use `--eval_batch_size` consistently if memory requires smaller evaluation batches. No real-data runtime has been established yet.
+`run.py` cannot enable test evaluation. Inspect validation metrics and `wall_s`; download/preprocessing are outside the round timer. Benchmark every primary method and memory use before choosing profile A-D. Use `--eval_batch_size` consistently if memory requires smaller evaluation batches. The [recorded pilots](results/step4/README.md) measured 15.17–16.41 steady seconds per round on MPS.
 
-## Primary pipeline (profile A examples)
+## Primary pipeline (selected profile B)
 
 ```bash
-python sweep.py tune --dry_run
-python sweep.py tune
-python sweep.py pick-best
+python sweep.py tune --device mps --eval_batch_size 500 --dry_run
+python sweep.py tune --device mps --eval_batch_size 500
+python sweep.py pick-best --eval_batch_size 500
 python analyze.py suggest-targets
 python analyze.py freeze-targets
 # Record targets and profile in NOTES.md; commit winners, targets, notes and scientific source.
-python sweep.py final --dry_run
-python sweep.py final
+python sweep.py final --device mps --eval_batch_size 500 --alphas 0.1 0.5 --dry_run
+python sweep.py final --device mps --eval_batch_size 500 --alphas 0.1 0.5
 python analyze.py all --out results/primary_v1
 ```
 
@@ -54,8 +54,8 @@ Final runs require committed, unchanged winners, targets, protocol, source and l
 ## Separate sensitivity study
 
 ```bash
-python sweep.py extend --followup_root tuning/followups_v1
-python sweep.py tau --followup_root tuning/followups_v1
+python sweep.py extend --device mps --eval_batch_size 500 --followup_root tuning/followups_v1
+python sweep.py tau --device mps --eval_batch_size 500 --followup_root tuning/followups_v1
 python analyze.py all --followups tuning/followups_v1 --out results/primary_v1
 ```
 

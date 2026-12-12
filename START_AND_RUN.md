@@ -73,7 +73,7 @@ The existing suite has 11 tests; the review already passed them using the older 
 
 Before downloading/running CIFAR-10, implement the high-priority items in `REVIEW_FINDINGS.md`: validation-only pilots/tuning, separate base-grid and follow-up selection, configuration-safe output handling, and valid complete winner selection. Correct the README's restart and timing claims. Add focused regression checks for the actual failures, including validation-only execution and rejected stale/incomplete results.
 
-Recommended primary protocol: nine configurations per method, winners chosen only from those nine, with follow-up extensions and tau checks reported separately. This correction to the PDF is adopted in protocol 1.0: primary winners come only from the base grid. The selected compute profile remains pending step 4.
+Recommended primary protocol: nine configurations per method, winners chosen only from those nine, with follow-up extensions and tau checks reported separately. This correction to the PDF is adopted in protocol 1.0: primary winners come only from the base grid. Step 4 selected profile B before tuning.
 
 Create `docs/PROTOCOL.md` documenting the split, model, sampling, seed derivation, grids, selected profile, scoring, failure rules, smoothing, target-selection procedure, and primary-versus-exploratory distinction. Define H2-H4 precisely as described in the review. Add `docs/PAPER_DRAFT.md` with the research question, Setup and Methods sections; leave findings empty.
 
@@ -100,16 +100,16 @@ The PDF's budget table includes up to 12 follow-up runs:
 
 For A, the primary study alone is 36 x 50 + 36 x 100 = 5,400 rounds; follow-ups add at most 600. Estimate hours as the sum of each method's rounds times its measured seconds/round, divided by 3,600. Allow time for failed attempts, thermal slowdown and analysis. Choose the largest feasible profile before tuning. Cloud GPU execution is an option if local compute is too slow; check the actual device, quota and persistence before starting, and copy completed logs off ephemeral storage.
 
-**Document alongside:** record device, timings by method, memory observations, chosen profile, estimated hours, and any omitted hypotheses in `NOTES.md` and `EXPERIMENT_LOG.md`. Write Setup from this actual profile.
+**Completed:** [pilot evidence](results/step4/README.md) records timing and memory. Profile B, Apple M4 MPS and evaluation batch 500 are recorded in `NOTES.md`, `EXPERIMENT_LOG.md` and the paper draft.
 
 ## 5. Run the primary tuning grid
 
-Examples below use profile A and dedicated roots. They depend on step 3's fixes. For C/D use 30 tuning rounds consistently. Avoid mixing profiles in one root.
+The pilot selected profile B on MPS with evaluation batch 500. Examples use the selected settings and dedicated roots. They depend on step 3's fixes. For C/D use 30 tuning rounds consistently. Avoid mixing profiles in one root.
 
 ```bash
-python sweep.py tune --tune_rounds 50 --tuning_root tuning/base_v1 --dry_run
-caffeinate -i python sweep.py tune --tune_rounds 50 --tuning_root tuning/base_v1
-python sweep.py pick-best --tuning_root tuning/base_v1 --best best_configs_primary.json
+python sweep.py tune --device mps --eval_batch_size 500 --tune_rounds 50 --tuning_root tuning/base_v1 --dry_run
+caffeinate -i python sweep.py tune --device mps --eval_batch_size 500 --tune_rounds 50 --tuning_root tuning/base_v1
+python sweep.py pick-best --eval_batch_size 500 --tuning_root tuning/base_v1 --best best_configs_primary.json
 ```
 
 `caffeinate` is macOS-specific; elsewhere run the Python command directly under the compute platform's persistent-job mechanism. Keep the Mac connected to power and avoid lid closure during local runs.
@@ -130,14 +130,14 @@ Use only the selected primary FedAvg validation curve. The protocol computes tra
 
 ## 7. Run the final comparison
 
-Profile A:
+Selected profile B:
 
 ```bash
-python sweep.py final --best best_configs_primary.json --runs_root runs/primary_v1 --alphas 0.1 0.5 1.0 --seeds 0 1 2 --rounds 100 --dry_run
-caffeinate -i python sweep.py final --best best_configs_primary.json --runs_root runs/primary_v1 --alphas 0.1 0.5 1.0 --seeds 0 1 2 --rounds 100
+python sweep.py final --device mps --eval_batch_size 500 --best best_configs_primary.json --runs_root runs/primary_v1 --alphas 0.1 0.5 --seeds 0 1 2 --rounds 100 --dry_run
+caffeinate -i python sweep.py final --device mps --eval_batch_size 500 --best best_configs_primary.json --runs_root runs/primary_v1 --alphas 0.1 0.5 --seeds 0 1 2 --rounds 100
 ```
 
-For B remove alpha 1.0. For C also set `--rounds 60`. For D additionally use `--seeds 0 1`. Expected final run counts are 36, 24, 24 and 16 respectively. Do not modify the code or hyperparameters mid-comparison without recording and versioning the change.
+For A add alpha 1.0. For C set `--rounds 60`. For D additionally use `--seeds 0 1`. Expected final run counts are 36, 24, 24 and 16 respectively. Do not modify the code or hyperparameters mid-comparison without recording and versioning the change.
 
 Matching finished/diverged jobs are skipped. Interrupted jobs stop by default; `--restart-incomplete` archives the old attempt under `_interrupted/` and restarts at round one. Configuration/source/runtime/device mismatches stop execution. There is no checkpoint recovery.
 
@@ -148,8 +148,8 @@ Matching finished/diverged jobs are skipped. Interrupted jobs stop by default; `
 After the primary configurations and targets are frozen, these existing commands can generate follow-ups anchored to the base-grid winners:
 
 ```bash
-python sweep.py extend --best best_configs_primary.json --followup_root tuning/followups_v1 --tune_rounds 50
-python sweep.py tau --best best_configs_primary.json --followup_root tuning/followups_v1 --tune_rounds 50
+python sweep.py extend --device mps --eval_batch_size 500 --best best_configs_primary.json --followup_root tuning/followups_v1 --tune_rounds 50
+python sweep.py tau --device mps --eval_batch_size 500 --best best_configs_primary.json --followup_root tuning/followups_v1 --tune_rounds 50
 ```
 
 Use 30 rounds for C/D. Do not overwrite `best_configs_primary.json` with follow-up winners. Report budgets for each method and label follow-up results exploratory/sensitivity. Keep tau sweeps anchored to fixed learning rates. Add `--followups tuning/followups_v1` to `analyze.py all` to include separate sensitivity results. The loader is not recursive; do not point it at the parent `tuning/`.

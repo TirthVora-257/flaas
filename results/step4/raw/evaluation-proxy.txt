@@ -1,0 +1,22 @@
+validation_10000_proxy_s=3.1139 warmup=True
+validation_10000_proxy_s=3.1998 warmup=False
+validation_10000_proxy_s=3.5095 warmup=False
+validation_10000_proxy_s=3.0846 warmup=False
+       18.27 real         3.43 user         1.76 sys
+          2195062784  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              181669  page reclaims
+                7885  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                2332  voluntary context switches
+               37929  involuntary context switches
+         21994050352  instructions retired
+         10964315672  cycles elapsed
+          4325198656  peak memory footprint

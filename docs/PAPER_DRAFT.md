@@ -1,6 +1,6 @@
 # FLaaS empirical study - working draft
 
-Status: setup and methods draft, 12 December 2026. No CIFAR-10 experiments or research findings exist yet. Protocol 1.0 is in PROTOCOL.md; compute profile awaits measurement.
+Status as of 13 December 2026. CIFAR-10 validation pilots informed the compute profile. Primary tuning and final evaluation are pending. Protocol 1.0 is in PROTOCOL.md.
 
 ## Working title
 
@@ -14,9 +14,9 @@ When methods receive the same base hyperparameter-search budget, do adaptive ser
 
 We plan a single-process PyTorch simulation on CIFAR-10. The official training split is divided into 45,000 client-training examples and a fixed class-balanced validation split of 5,000 examples. The 10,000-image official test split is reserved for final evaluation after configuration selection and target freezing.
 
-Training data are partitioned among 20 clients using per-class Dirichlet proportions. The full design covers alpha values 0.1, 0.5 and 1.0; a predeclared compute profile may reduce the design before tuning begins. Partitions are redrawn until each client has at least ten examples. Ten clients are sampled uniformly per round. The architecture is a five-convolution GroupNorm network with 141,034 parameters.
+Training data are partitioned among 20 clients using per-class Dirichlet proportions. The selected compute profile B covers alpha values 0.1 and 0.5. Partitions are redrawn until each client has at least ten examples. Ten clients are sampled uniformly per round. The architecture is a five-convolution GroupNorm network with 141,034 parameters.
 
-The full profile uses 100 rounds, one local epoch, SGD, batch size 32 and reporting seeds 0, 1 and 2. Tuning uses seed 100 at alpha 0.5. Partitioning, initialization, participation and local data order are derived independently from the run seed and shared across methods. The selected hardware and compute profile will be filled from the pilot logs, not assumed.
+The final comparison uses 100 rounds, one local epoch, SGD, batch size 32 and reporting seeds 0, 1 and 2. Tuning uses seed 100 at alpha 0.5. Partitioning, initialization, participation and local data order are derived independently from the run seed and shared across methods. The plan uses an Apple M4 GPU via MPS and an evaluation batch size of 500. The validation pilots informed the compute estimate and profile choice before tuning.
 
 ## Methods and tuning
 
@@ -38,7 +38,7 @@ Pending. Do not insert synthetic-test accuracy, test-suite duration or synthetic
 
 ## Discussion and limitations
 
-Pending results. Known design limits: one dataset, small model, simulation only, tuning at alpha 0.5 reused elsewhere, one local epoch, and a small number of seeds. Follow-up sensitivity budgets are unequal and will be disclosed separately. Hardware-specific determinism is not guaranteed. A reduced profile limits which hypotheses can be evaluated.
+Pending results. Known design limits: one dataset, small model, simulation only, tuning at alpha 0.5 reused elsewhere, one local epoch, and a small number of seeds. Follow-up sensitivity budgets are unequal and will be disclosed separately. Hardware-specific determinism is not guaranteed. Profile B omits alpha 1.0, so we can evaluate H1 only partially.
 
 ## Related work and references
 
