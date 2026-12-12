@@ -1,0 +1,10 @@
+# Decision log (one dated line per decision; never edit old lines)
+
+- 12 Dec: started the rebuild. Protocol fixed in the plan before any CIFAR-10 run: 45k/5k/10k split, 20 clients, 10 per round, 1 local epoch, GroupNorm CNN, Dirichlet alpha in {0.1, 0.5, 1.0}.
+- (date): tests/ pass (FedProx mu=0 equals FedAvg; mu>0 reduces client drift; same seed gives the same curve).
+- (date): time per round on <device> = <seconds>; chosen profile = <A full | B reduced>.
+- (date): tuning finished; chosen configurations in best_configs.json (extension and tau runs: <list>).
+- (date): targets chosen from the tuned-FedAvg VALIDATION curve: <t1, t2, t3>. Written before any test curve was read.
+- (date): final runs finished: <list of alpha/seed/method; anything cut and why>.
+
+- 12 Dec 2026: repository setup uses implementation_part2 as its root; implementation_part1 remains outside the repository as a local pilot reference. GitHub repository will initially be private. Synthetic review tests passed (11); CIFAR-10 experiments and protocol corrections remain pending. Undated entries above are templates, not completed milestones.

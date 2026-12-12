@@ -1,0 +1,15 @@
+venv/
+myenv/
+.venv/
+__pycache__/
+data/
+scratch/
+*.pyc
+.DS_Store
+.pytest_cache/
+.mplconfig/
+.env
+.env.*
+!.env.example
+*.pt
+*.pth
