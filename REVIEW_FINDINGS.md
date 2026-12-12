@@ -2,6 +2,12 @@
 
 Reviewed: 12 December 2026 (IST). This is a source review and synthetic-test result, not a CIFAR-10 experiment result.
 
+## Step 3 resolution update
+
+The review below is the historical pre-fix assessment. Step 3 implemented validation-only pilots/tuning; primary-nine-only winner selection; separate sensitivity roots; strict manifest/configuration/source/runtime/device checks; protected output directories with explicit archival/restart; committed winner/target gates; finite-metric divergence; validation-only analysis; and full-horizon completed-seed figures. Target selection now follows the actual horizon and saves hash-bound targets. Source/runtime hashes and package versions are recorded per run.
+
+Methodology and revised H1-H4 rules are in `docs/PROTOCOL.md`. Setup and Methods are drafted in `docs/PAPER_DRAFT.md`. See `results/step3/README.md` for durable verification, measured synthetic CPU timings and screenshots. Real CIFAR-10 runtime, accelerator training behavior, memory tuning and the selected compute profile remain for step 4. Synthetic evidence is not a research result.
+
 ## Sources and current workspace
 
 - Read all 24 pages of `../FLaaS Final Implementation and Paper Plan.pdf`; visually checked the experiment and workflow diagrams on pages 5 and 8.

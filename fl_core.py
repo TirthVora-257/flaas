@@ -13,12 +13,18 @@ Delta_t is treated as a pseudo-gradient and passed to a server optimiser.
 Everything an experiment needs to be reproduced is written to its run folder.
 """
 import csv
+import hashlib
+import importlib.metadata
 import json
+import math
 import os
+from pathlib import Path
 import platform
+import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 
 import numpy as np
 import torch
@@ -47,7 +53,7 @@ def pick_device(name="auto"):
     return torch.device("cpu")
 
 
-def load_cifar10_tensors(root="./data", device="cpu", n_val_per_class=500, split_seed=0):
+def load_cifar10_tensors(root="./data", device="cpu", n_val_per_class=500, split_seed=0, include_test=False):
     """CIFAR-10 -> normalised float tensors on `device`.
 
     Fixed, class-balanced split: 45,000 train / 5,000 validation (taken from the official
@@ -57,9 +63,7 @@ def load_cifar10_tensors(root="./data", device="cpu", n_val_per_class=500, split
     from torchvision.datasets import CIFAR10
 
     tr = CIFAR10(root, train=True, download=True)
-    te = CIFAR10(root, train=False, download=True)
     x_all, y_all = np.asarray(tr.data), np.asarray(tr.targets)
-    x_te, y_te = np.asarray(te.data), np.asarray(te.targets)
 
     rng = np.random.RandomState(split_seed)
     val_idx = []
@@ -77,11 +81,15 @@ def load_cifar10_tensors(root="./data", device="cpu", n_val_per_class=500, split
         t = torch.from_numpy(x).permute(0, 3, 1, 2).float().div(255.0)
         return ((t - mean) / std).contiguous().to(device)
 
-    return {
+    data = {
         "x_train": prep(x_all[~val_mask]), "y_train": torch.from_numpy(y_all[~val_mask]).long().to(device),
         "x_val": prep(x_all[val_mask]), "y_val": torch.from_numpy(y_all[val_mask]).long().to(device),
-        "x_test": prep(x_te), "y_test": torch.from_numpy(y_te).long().to(device),
     }
+    if include_test:
+        te = CIFAR10(root, train=False, download=True)
+        data.update(x_test=prep(np.asarray(te.data)),
+                    y_test=torch.tensor(te.targets, dtype=torch.long, device=device))
+    return data
 
 
 def dirichlet_partition(labels, n_clients, alpha, seed, min_size=10, num_classes=10, max_tries=1000):
@@ -234,7 +242,88 @@ DEFAULTS = dict(
     method="fedavg", alpha=0.5, seed=0, rounds=100,
     n_clients=20, clients_per_round=10, epochs=1, batch_size=32, width=32,
     client_lr=0.03, server_lr=1.0, mu=0.0, tau=1e-3, beta1=0.9, beta2=0.99, momentum=0.9,
+    phase="pilot", evaluate_test=False, eval_batch_size=2500, protocol_version="1.0",
 )
+
+
+def normalized_config(cfg):
+    cfg = {**DEFAULTS, **cfg}
+    if cfg["method"] not in METHODS or cfg["phase"] not in ("pilot", "tuning", "sensitivity", "final"):
+        raise ValueError("unknown method or experiment phase")
+    if cfg["evaluate_test"] != (cfg["phase"] == "final"):
+        raise ValueError("test evaluation is permitted only in the final phase")
+    for key in ("rounds", "n_clients", "clients_per_round", "epochs", "batch_size", "width", "eval_batch_size"):
+        if not isinstance(cfg[key], int) or cfg[key] < 1:
+            raise ValueError(f"{key} must be a positive integer")
+    if cfg["clients_per_round"] > cfg["n_clients"] or cfg["width"] % 8:
+        raise ValueError("invalid client count or GroupNorm width")
+    for key in ("alpha", "client_lr", "server_lr", "tau"):
+        if not math.isfinite(cfg[key]) or cfg[key] <= 0:
+            raise ValueError(f"{key} must be finite and positive")
+    if not math.isfinite(cfg["mu"]) or cfg["mu"] < 0:
+        raise ValueError("mu must be finite and nonnegative")
+    return cfg
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def source_fingerprint():
+    root = Path(__file__).resolve().parent
+    paths = ["fl_core.py", "run.py", "sweep.py", "analyze.py", "requirements-lock.txt", "docs/PROTOCOL.md"]
+    return fingerprint({p: hashlib.sha256((root / p).read_bytes()).hexdigest()
+                        for p in paths if (root / p).exists()})
+
+
+def runtime_fingerprint():
+    return fingerprint({"python": sys.version, "platform": platform.platform(),
+                        "packages": {p: importlib.metadata.version(p) for p in
+                                     ("torch", "torchvision", "numpy", "matplotlib", "pytest")}})
+
+
+def inspect_run(out_dir, cfg, device=None):
+    """Reject incompatible/corrupt output before any file can be overwritten."""
+    out = Path(out_dir)
+    if not out.exists() or not any(out.iterdir()):
+        return "new"
+    if not (out / "config.json").exists():
+        raise ValueError(f"unrecognized nonempty output directory: {out}")
+    meta = json.loads((out / "config.json").read_text())
+    if meta.get("cfg") != normalized_config(cfg) or meta.get("source_sha256") != source_fingerprint():
+        raise ValueError(f"configuration/source mismatch: use a new output root ({out})")
+    if device is not None and meta.get("device") != str(device):
+        raise ValueError(f"device mismatch: use a new output root ({out})")
+    if meta.get("config_sha256") != fingerprint(meta["cfg"]):
+        raise ValueError(f"invalid configuration fingerprint: {out}")
+    if device is not None and meta.get("runtime_sha256") != runtime_fingerprint():
+        raise ValueError(f"runtime mismatch: use the original environment or a new root ({out})")
+    if not (out / "status.json").exists():
+        return "interrupted"
+    status = json.loads((out / "status.json").read_text())
+    if status.get("status") not in ("complete", "diverged"):
+        raise ValueError(f"invalid terminal status: {out}")
+    if not (out / "rounds.csv").exists() or not (out / "partition.csv").exists():
+        raise ValueError(f"missing run artifacts: {out}")
+    if status["status"] == "complete":
+        with (out / "rounds.csv").open() as f:
+            rows = list(csv.DictReader(f))
+        if status.get("rounds_done") != cfg["rounds"] or [int(r["round"]) for r in rows] != list(range(1, cfg["rounds"] + 1)):
+            raise ValueError(f"incomplete or corrupt completed run: {out}")
+    return status["status"]
+
+
+def require_committed_file(path):
+    """Freeze inputs before test evaluation; tolerate unrelated output changes."""
+    path = Path(path).resolve()
+    root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
+    relative = path.relative_to(root).as_posix()
+    try:
+        committed = subprocess.check_output(["git", "show", f"HEAD:{relative}"], cwd=root, stderr=subprocess.DEVNULL)
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"commit {relative} before final evaluation") from exc
+    if committed != path.read_bytes():
+        raise ValueError(f"commit changes to {relative} before final evaluation")
 
 
 def derived_seeds(seed):
@@ -254,10 +343,19 @@ def _git_commit():
         return "unknown"
 
 
-def run_experiment(cfg, data, out_dir, device, argv=None, quiet=False):
+def run_experiment(cfg, data, out_dir, device, argv=None, quiet=False, restart_incomplete=False):
     """Run one experiment and write config.json, partition.csv, rounds.csv, status.json."""
-    cfg = {**DEFAULTS, **cfg}
-    assert cfg["method"] in METHODS, cfg["method"]
+    cfg = normalized_config(cfg)
+    existing = inspect_run(out_dir, cfg, device)
+    if existing in ("complete", "diverged"):
+        raise FileExistsError(f"terminal run already exists: {out_dir}")
+    if existing == "interrupted":
+        if not restart_incomplete:
+            raise FileExistsError("interrupted run: pass --restart-incomplete to archive and restart it")
+        out = Path(out_dir)
+        archive = out.parent / "_interrupted" / f"{out.name}_{time.time_ns()}"
+        archive.parent.mkdir(exist_ok=True)
+        shutil.move(str(out), str(archive))
     seeds = derived_seeds(cfg["seed"])
     os.makedirs(out_dir, exist_ok=True)
     run_id = os.path.basename(os.path.normpath(out_dir))
@@ -282,16 +380,21 @@ def run_experiment(cfg, data, out_dir, device, argv=None, quiet=False):
         json.dump({
             "run_id": run_id, "cfg": cfg, "seeds": seeds, "n_params": n_params, "model": f"SmallCNN(width={cfg['width']}, GroupNorm)",
             "git_commit": _git_commit(), "python": sys.version.split()[0], "torch": torch.__version__, "numpy": np.__version__,
+            "config_sha256": fingerprint(cfg), "source_sha256": source_fingerprint(),
+            "runtime_sha256": runtime_fingerprint(),
+            "git_dirty": bool(subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout.strip()),
+            "packages": {p: importlib.metadata.version(p) for p in ("torch", "torchvision", "numpy", "matplotlib", "pytest")},
             "device": str(device), "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else platform.processor() or platform.machine(),
-            "command": " ".join(argv or sys.argv), "started": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "command": " ".join(argv or sys.argv), "started": datetime.now(timezone.utc).isoformat(),
             "client_sizes": [int(len(p)) for p in parts],
         }, f, indent=2)
 
-    status, rounds_done = "complete", 0
+    status, rounds_done, failure_reason = "complete", 0, None
     rounds_path = os.path.join(out_dir, "rounds.csv")
     with open(rounds_path, "w", newline="") as f:
         wr = csv.writer(f)
-        wr.writerow(ROUND_COLUMNS)
+        columns = [k for k in ROUND_COLUMNS if cfg["evaluate_test"] or k not in ("test_acc", "test_loss")]
+        wr.writerow(columns)
         for t in range(1, cfg["rounds"] + 1):
             t0 = time.time()
             chosen = np.sort(np.random.RandomState(seeds["sample_seed"] * 100003 + t).choice(
@@ -311,18 +414,29 @@ def run_experiment(cfg, data, out_dir, device, argv=None, quiet=False):
             delta = acc_delta / total_n
             w = server.step(w, delta)
             rounds_done = t
-            if not bool(torch.isfinite(w).all()):
+            if not bool(torch.isfinite(w).all()) or not all(math.isfinite(v) for v in losses + drifts):
                 status = "diverged"
+                failure_reason = "non-finite weights or local metrics"
                 break
-            vl, va = evaluate(model, w, data["x_val"], data["y_val"])
-            tl, ta = evaluate(model, w, data["x_test"], data["y_test"])
-            wr.writerow([run_id, cfg["method"], cfg["alpha"], cfg["seed"], t, f"{va:.6f}", f"{vl:.6f}", f"{ta:.6f}", f"{tl:.6f}",
+            vl, va = evaluate(model, w, data["x_val"], data["y_val"], batch=cfg["eval_batch_size"])
+            test_values = []
+            if cfg["evaluate_test"]:
+                tl, ta = evaluate(model, w, data["x_test"], data["y_test"], batch=cfg["eval_batch_size"])
+                test_values = [ta, tl]
+            if not all(math.isfinite(v) for v in [vl, va] + test_values):
+                status, failure_reason = "diverged", "non-finite evaluation metrics"
+                break
+            wr.writerow([run_id, cfg["method"], cfg["alpha"], cfg["seed"], t, f"{va:.6f}", f"{vl:.6f}"] + [f"{v:.6f}" for v in test_values] + [
                          f"{sum(losses) / total_n:.6f}", f"{float(delta.norm()):.6f}", f"{float(np.mean(drifts)):.6f}",
                          n_params * 4 * cfg["clients_per_round"], f"{time.time() - t0:.3f}"])
             f.flush()
             if not quiet and (t % 10 == 0 or t == 1):
-                print(f"[{run_id}] round {t}/{cfg['rounds']} val_acc={va:.4f} test_acc={ta:.4f} ({time.time() - t0:.1f}s)", flush=True)
+                test_message = f" test_acc={ta:.4f}" if cfg["evaluate_test"] else ""
+                print(f"[{run_id}] round {t}/{cfg['rounds']} val_acc={va:.4f}{test_message} ({time.time() - t0:.1f}s)", flush=True)
 
-    with open(os.path.join(out_dir, "status.json"), "w") as f:
-        json.dump({"status": status, "rounds_done": rounds_done, "wall_total_s": round(time.time() - start, 1)}, f)
+    temporary_status = os.path.join(out_dir, "status.json.tmp")
+    with open(temporary_status, "w") as f:
+        json.dump({"status": status, "rounds_done": rounds_done, "failure_reason": failure_reason,
+                   "wall_total_s": round(time.time() - start, 3)}, f)
+    os.replace(temporary_status, os.path.join(out_dir, "status.json"))
     return {"status": status, "rounds_done": rounds_done, "w": w}

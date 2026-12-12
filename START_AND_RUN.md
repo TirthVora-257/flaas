@@ -1,6 +1,6 @@
 # FLaaS: start, run and document together
 
-Prepared 12 December 2026. Commands below are instructions for subsequent execution, not a record that they have already run. Read `REVIEW_FINDINGS.md` first.
+Updated 12 December 2026. Steps 1-2 are complete; step 3 methodology is implemented in `docs/PROTOCOL.md`. See `EXPERIMENT_LOG.md` and `results/step3/README.md` for verification. Commands below are a reusable guide, not evidence that later experiments have run.
 
 ## 1. Choose the project root and create GitHub
 
@@ -73,7 +73,7 @@ The existing suite has 11 tests; the review already passed them using the older 
 
 Before downloading/running CIFAR-10, implement the high-priority items in `REVIEW_FINDINGS.md`: validation-only pilots/tuning, separate base-grid and follow-up selection, configuration-safe output handling, and valid complete winner selection. Correct the README's restart and timing claims. Add focused regression checks for the actual failures, including validation-only execution and rejected stale/incomplete results.
 
-Recommended primary protocol: nine configurations per method, winners chosen only from those nine, with follow-up extensions and tau checks reported separately. This is a proposed correction to the PDF, not an already accepted or implemented protocol change. Settle and date it before any measured experiment.
+Recommended primary protocol: nine configurations per method, winners chosen only from those nine, with follow-up extensions and tau checks reported separately. This correction to the PDF is adopted in protocol 1.0: primary winners come only from the base grid. The selected compute profile remains pending step 4.
 
 Create `docs/PROTOCOL.md` documenting the split, model, sampling, seed derivation, grids, selected profile, scoring, failure rules, smoothing, target-selection procedure, and primary-versus-exploratory distinction. Define H2-H4 precisely as described in the review. Add `docs/PAPER_DRAFT.md` with the research question, Setup and Methods sections; leave findings empty.
 
@@ -81,7 +81,7 @@ Create `docs/PROTOCOL.md` documenting the split, model, sampling, seed derivatio
 
 ## 4. Time a small pilot and choose compute
 
-The following is the current pilot CLI. **Execute it only after validation-only behavior is implemented as the pilot default, or add the new mode flag once implemented. The current unmodified command evaluates the test set.**
+The pilot CLI is now validation-only by construction; it does not instantiate or evaluate the held-out test split. Run this after the step 3 verification gate passes.
 
 ```bash
 python run.py --method fedavg --alpha 0.5 --seed 0 --rounds 3 --out_root scratch/pilot_v1
@@ -124,7 +124,7 @@ Require 36 attempted configurations, nine per method, with terminal statuses and
 python analyze.py suggest-targets --tuning tuning/base_v1
 ```
 
-Use only the selected primary FedAvg validation curve. Choose three absolute target accuracies using the preregistered rule and actual tuning horizon. Write `targets.json` as an object containing a `targets` array of three numeric fractions between 0 and 1. Do not copy the PDF's illustrative values without evidence. This command only prints guidance; it does not create the file.
+Use only the selected primary FedAvg validation curve. The protocol computes trailing-five-round means at 30%, 60% and 90% of the actual tuning horizon, rounded down to 0.05. `suggest-targets` prints the values; run `python analyze.py freeze-targets` to create a new `targets.json` bound to the primary winner hash. It refuses duplicate/non-increasing targets and refuses to overwrite an existing file. If the rule fails, document a pre-test protocol amendment; do not invent replacement values silently.
 
 **Document alongside:** append the three values, source run, rationale and timestamp to `NOTES.md`, then commit `targets.json`, `best_configs_primary.json` and the decisions before any final run starts. No target changes after test curves are viewed.
 
@@ -139,7 +139,7 @@ caffeinate -i python sweep.py final --best best_configs_primary.json --runs_root
 
 For B remove alpha 1.0. For C also set `--rounds 60`. For D additionally use `--seeds 0 1`. Expected final run counts are 36, 24, 24 and 16 respectively. Do not modify the code or hyperparameters mid-comparison without recording and versioning the change.
 
-The existing recovery behavior is sweep-level skipping: finished/diverged jobs are skipped, and the interrupted job restarts from round one. There is no checkpoint recovery. Preserve partial attempts separately if retaining interruption evidence matters.
+Matching finished/diverged jobs are skipped. Interrupted jobs stop by default; `--restart-incomplete` archives the old attempt under `_interrupted/` and restarts at round one. Configuration/source/runtime/device mismatches stop execution. There is no checkpoint recovery.
 
 **Document alongside:** add one row per attempt to `EXPERIMENT_LOG.md`, including failures. Maintain an expected-versus-finished manifest. Record which full method/seed groups are ready for comparison. Draft limitations and related work while these jobs run; do not use test observations to retune the primary experiment.
 
@@ -148,11 +148,11 @@ The existing recovery behavior is sweep-level skipping: finished/diverged jobs a
 After the primary configurations and targets are frozen, these existing commands can generate follow-ups anchored to the base-grid winners:
 
 ```bash
-python sweep.py extend --best best_configs_primary.json --tuning_root tuning/followups_v1 --tune_rounds 50
-python sweep.py tau --best best_configs_primary.json --tuning_root tuning/followups_v1 --tune_rounds 50
+python sweep.py extend --best best_configs_primary.json --followup_root tuning/followups_v1 --tune_rounds 50
+python sweep.py tau --best best_configs_primary.json --followup_root tuning/followups_v1 --tune_rounds 50
 ```
 
-Use 30 rounds for C/D. Do not overwrite `best_configs_primary.json` with follow-up winners. Report budgets for each method and label follow-up results exploratory/sensitivity. Keep tau sweeps anchored to fixed learning rates. Generating the full sensitivity figure from base and follow-up roots will need an analysis update that accepts both explicitly; the current loader is not recursive. Do not point it at the parent `tuning/` and assume it merges nested experiments.
+Use 30 rounds for C/D. Do not overwrite `best_configs_primary.json` with follow-up winners. Report budgets for each method and label follow-up results exploratory/sensitivity. Keep tau sweeps anchored to fixed learning rates. Add `--followups tuning/followups_v1` to `analyze.py all` to include separate sensitivity results. The loader is not recursive; do not point it at the parent `tuning/`.
 
 **Document alongside:** record each additional configuration, reason, validation score and budget. Write the sensitivity subsection only from those logged comparisons. An exploratory final comparison using new winners would need its own labeled run root and additional compute.
 
@@ -164,7 +164,7 @@ For the primary comparison:
 python analyze.py all --runs runs/primary_v1 --tuning tuning/base_v1 --targets targets.json --out results/primary_v1
 ```
 
-First verify the expected configuration/seed manifest, matching round counts, partition equality across methods for the same alpha/seed, finite metrics, and consistent package/code provenance. Correct the failed-curve aggregation issue before relying on Figure 2. Label partial groups explicitly; missing runs must not disappear from the reported denominator.
+First verify the expected configuration/seed manifest, matching round counts, partition equality across methods for the same alpha/seed, finite metrics, and consistent package/code provenance. Figure 2 now uses full completed-seed curves with completion counts. Missing/interrupted manifest entries stop complete analysis; publish partial subsets only under an explicitly documented separate reporting protocol.
 
 Inspect Tables 1-3 and Figures 1-4 against their source CSVs. Report final accuracy as the mean of the last five rounds and seed mean/spread as specified; rounds-to-target uses a trailing five-round mean, with unreachable targets censored. Never interpret “not reached” as the final round number. Report numerical divergence and finite low-performing runs honestly.
 
@@ -184,3 +184,7 @@ The PDF proposes 12 December for setup/timing/tuning, 13 December for selection 
 | While it runs | Monitor status, device and validation diagnostics | Write Methods, read related work, record operational events |
 | After a run | Audit logs and compare expected versus actual outputs | Record outcome, failures, artifact paths and next action |
 | End of session | Review changes and commit coherent work | Append dated decisions; update progress and paper status |
+
+## Google notebook maintenance
+
+After every meaningful step, update [the lab notebook](https://docs.google.com/document/d/1HrCOOqiouHOwg4Y64fCAqpVFg6vtq3UUYucxQdXXlQw/edit?tab=t.0) with changed status, decisions, commands, verification outcomes and evidence links. Keep it aligned with NOTES.md and EXPERIMENT_LOG.md. Store screenshots with their underlying logs under the corresponding results folder; label synthetic evidence separately from research results.

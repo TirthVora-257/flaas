@@ -9,6 +9,10 @@ import argparse
 import csv
 import json
 import os
+from pathlib import Path
+
+import fl_core as core
+import sweep
 
 import matplotlib
 matplotlib.use("Agg")
@@ -29,20 +33,24 @@ def load_runs(root):
         return runs
     for d in sorted(os.listdir(root)):
         p = os.path.join(root, d)
-        if not os.path.exists(os.path.join(p, "status.json")):
+        if d.startswith("_") or not os.path.isdir(p):
             continue
+        if not os.path.exists(os.path.join(p, "status.json")):
+            raise ValueError(f"unfinished run: {p}")
         cfg = json.load(open(os.path.join(p, "config.json")))["cfg"]
         status = json.load(open(os.path.join(p, "status.json")))["status"]
         with open(os.path.join(p, "rounds.csv")) as f:
             rows = list(csv.DictReader(f))
-        arr = {k: np.array([float(r[k]) for r in rows]) for k in ("round", "val_acc", "test_acc", "val_loss", "test_loss", "train_loss", "client_drift")} if rows else {}
+        arr = {k: np.array([float(r[k]) for r in rows]) for k in
+               ("round", "val_acc", "test_acc", "val_loss", "test_loss", "train_loss", "client_drift")
+               if rows and k in rows[0]}
         runs.append({"dir": p, "cfg": cfg, "status": status, "curve": arr})
     return runs
 
 
 def final_acc(run, key="test_acc"):
     c = run["curve"]
-    if run["status"] != "complete" or not c:
+    if run["status"] != "complete" or key not in c:
         return np.nan
     return float(np.mean(c[key][-LAST:]))
 
@@ -50,7 +58,7 @@ def final_acc(run, key="test_acc"):
 def rounds_to_target(run, target, key="test_acc"):
     """First round whose trailing SMOOTH-round mean accuracy reaches the target; inf if never (censored)."""
     c = run["curve"]
-    if not c or len(c[key]) < SMOOTH:
+    if run["status"] != "complete" or key not in c or len(c[key]) < SMOOTH:
         return np.inf
     ma = np.convolve(c[key], np.ones(SMOOTH) / SMOOTH, mode="valid")   # ma[i] covers rounds i+1 .. i+SMOOTH
     hit = np.where(ma >= target)[0]
@@ -166,13 +174,17 @@ def fig_curves(runs, out):
     fig, axes = plt.subplots(1, len(alphas), figsize=(4.6 * len(alphas), 3.6), sharey=True, squeeze=False)
     for ax, a in zip(axes[0], alphas):
         for m in methods:
-            rs = [r for r in g.get((m, a), []) if r["curve"]]
+            group = g.get((m, a), [])
+            rs = [r for r in group if r["status"] == "complete" and "test_acc" in r["curve"]]
             if not rs:
                 continue
-            n = min(len(r["curve"]["test_acc"]) for r in rs)
-            stack = np.stack([r["curve"]["test_acc"][:n] for r in rs])
+            lengths = {len(r["curve"]["test_acc"]) for r in rs}
+            if len(lengths) != 1:
+                raise ValueError("completed seed curves have different horizons")
+            n = lengths.pop()
+            stack = np.stack([r["curve"]["test_acc"] for r in rs])
             x = np.arange(1, n + 1)
-            ax.plot(x, stack.mean(0), color=COLOR[m], label=LABEL[m], lw=1.6)
+            ax.plot(x, stack.mean(0), color=COLOR[m], label=f"{LABEL[m]} ({len(rs)}/{len(group)} complete)", lw=1.6)
             ax.fill_between(x, stack.min(0), stack.max(0), color=COLOR[m], alpha=0.18, lw=0)
         ax.set_title(f"alpha = {a:g}")
         ax.set_xlabel("round")
@@ -193,8 +205,10 @@ def fig_seeds(runs, out):
         for j, m in enumerate(methods):
             ax = axes[i][j]
             for r in g.get((m, a), []):
-                if r["curve"]:
-                    ax.plot(r["curve"]["round"], r["curve"]["test_acc"], lw=1, label=f"seed {r['cfg']['seed']}")
+                if "test_acc" in r["curve"]:
+                    ax.plot(r["curve"]["round"], r["curve"]["test_acc"], lw=1,
+                            linestyle="-" if r["status"] == "complete" else ":",
+                            label=f"seed {r['cfg']['seed']} ({r['status']})")
             ax.set_title(f"{LABEL[m]}, alpha={a:g}", fontsize=8)
             ax.grid(alpha=0.25)
     axes[0][0].legend(fontsize=6)
@@ -203,8 +217,8 @@ def fig_seeds(runs, out):
     plt.close(fig)
 
 
-def fig_sensitivity(tuning_runs, out):
-    rs = [r for r in tuning_runs if r["curve"]]
+def fig_sensitivity(tuning_runs, out, primary_best=None):
+    rs = tuning_runs
     if not rs:
         return
     methods = [m for m in METHOD_ORDER if any(r["cfg"]["method"] == m for r in rs)]
@@ -215,25 +229,28 @@ def fig_sensitivity(tuning_runs, out):
         ys = sorted({r["cfg"]["client_lr"] for r in mr})
         xs = sorted({r["cfg"][second[m]] for r in mr})
         grid = np.full((len(ys), len(xs)), np.nan)
+        labels = {}
         for r in mr:
             v = float(np.mean(r["curve"]["val_acc"][-LAST:])) if r["status"] == "complete" else np.nan
             grid[ys.index(r["cfg"]["client_lr"]), xs.index(r["cfg"][second[m]])] = v
-        im = ax.imshow(grid, vmin=0.1, vmax=np.nanmax(grid) if np.isfinite(grid).any() else 1, cmap="viridis", origin="lower")
+            labels[(ys.index(r["cfg"]["client_lr"]), xs.index(r["cfg"][second[m]]))] = "div" if r["status"] == "diverged" else f"{100*v:.0f}"
+        ax.imshow(grid, vmin=0, vmax=1, cmap="viridis", origin="lower")
         ax.set_xticks(range(len(xs)), [f"{x:g}" for x in xs])
         ax.set_yticks(range(len(ys)), [f"{y:g}" for y in ys])
         ax.set_xlabel(second[m]); ax.set_ylabel("client_lr"); ax.set_title(LABEL[m], fontsize=9)
         for (i, j), v in np.ndenumerate(grid):
-            ax.text(j, i, "div" if np.isnan(v) else f"{100 * v:.0f}", ha="center", va="center", color="w" if np.isnan(v) or v < 0.5 * np.nanmax(grid) else "k", fontsize=8)
+            ax.text(j, i, labels.get((i, j), "not run"), ha="center", va="center", color="k", fontsize=8)
     ax = axes[0][-1]
     for m in ("fedadam", "fedyogi"):
         pts = {}
         for r in rs:
             c = r["cfg"]
-            if c["method"] == m and r["status"] == "complete":
+            if c["method"] == m and r["status"] == "complete" and (c["phase"] == "tuning" or c["tau"] != 1e-3):
                 pts.setdefault(c["tau"], []).append((float(np.mean(r["curve"]["val_acc"][-LAST:])), c["client_lr"], c["server_lr"]))
         if len(pts) > 1:
-            best = max(pts.get(1e-3, [(0, 0, 0)]))
-            line = sorted((t, [v for v, cl, sl in vs if (cl, sl) == best[1:]]) for t, vs in pts.items())
+            anchor = ((primary_best[m]["client_lr"], primary_best[m]["server_lr"])
+                      if primary_best else max(pts.get(1e-3, [(0, 0, 0)]))[1:])
+            line = sorted((t, [v for v, cl, sl in vs if (cl, sl) == anchor]) for t, vs in pts.items())
             line = [(t, v[0]) for t, v in line if v]
             if line:
                 ax.plot([t for t, _ in line], [v for _, v in line], "o-", color=COLOR[m], label=LABEL[m])
@@ -243,49 +260,71 @@ def fig_sensitivity(tuning_runs, out):
     plt.close(fig)
 
 
-def cmd_suggest_targets(tuning_runs):
-    best = {}
-    for r in tuning_runs:
-        c = r["cfg"]
-        if c["method"] == "fedavg" and r["status"] == "complete" and r["curve"]:
-            s = float(np.mean(r["curve"]["val_acc"][-LAST:]))
-            if s > best.get("s", -1):
-                best = {"s": s, "r": r}
-    if not best:
-        print("no finished tuning runs for FedAvg yet")
-        return
-    v = best["r"]["curve"]["val_acc"]
-    print("Tuned FedAvg, validation accuracy (never look at test curves for this):")
-    for t in (10, 20, 30, 40, 50):
-        if t <= len(v):
-            print(f"  round {t:3d}: {100 * v[t - 1]:.1f}%")
-    print("Pick 3 absolute targets that tuned FedAvg reaches at roughly 30%, 60% and 90% of the 50-round budget, round them to 5 points,")
-    print("write them and the date in NOTES.md, then create targets.json.")
+def suggested_targets(best):
+    root = best["_meta"]["tuning_root"]
+    run = next(r for r in load_runs(root) if os.path.basename(r["dir"]) == best["fedavg"]["run"])
+    v = run["curve"]["val_acc"]
+    rounds = [max(5, int(np.ceil(f * len(v)))) for f in (0.3, 0.6, 0.9)]
+    # Five-round trailing validation means, rounded down to 5 percentage points.
+    values = [round(float(np.floor((np.mean(v[t-5:t]) + 1e-10) / 0.05) * 0.05), 2) for t in rounds]
+    print("Primary FedAvg validation-only targets:", dict(zip(rounds, values)))
+    if len(set(values)) != 3 or values != sorted(values) or not all(0 < t < 1 for t in values):
+        raise ValueError("target rule did not yield three distinct increasing valid targets; document a protocol amendment before any final test evaluation")
+    return {"targets": values, "primary_best_sha256": core.fingerprint(best),
+            "source_run": best["fedavg"]["run"], "validation_rounds": rounds,
+            "rule": "trailing-5 validation means at ceil(30/60/90% horizon), floor to 0.05"}
+
+
+def validate_final_manifest(root):
+    manifest = json.loads((Path(root) / "manifest.json").read_text())
+    if manifest["phase"] != "final" or manifest["source_sha256"] != core.source_fingerprint():
+        raise ValueError("final manifest phase/source mismatch")
+    expected = manifest["jobs"]
+    actual = {p.name for p in Path(root).iterdir() if p.is_dir() and not p.name.startswith("_")}
+    if actual != set(expected):
+        raise ValueError("missing or unexpected final runs; cannot report a complete comparison")
+    for name, cfg in expected.items():
+        if core.inspect_run(Path(root) / name, cfg) not in ("complete", "diverged"):
+            raise ValueError(f"unfinished final run: {name}")
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["all", "suggest-targets"])
-    p.add_argument("--runs", default="runs")
-    p.add_argument("--tuning", default="tuning")
+    p.add_argument("command", choices=["all", "suggest-targets", "freeze-targets"])
+    p.add_argument("--runs", default="runs/primary_v1")
+    p.add_argument("--tuning", default="tuning/base_v1")
+    p.add_argument("--followups", default=None)
+    p.add_argument("--best", default="best_configs_primary.json")
     p.add_argument("--targets", default="targets.json")
     p.add_argument("--out", default="results")
     a = p.parse_args()
+    best = sweep.load_primary(a.best, sweep.CORE_METHODS)
+    if a.command in ("suggest-targets", "freeze-targets"):
+        payload = suggested_targets(best)
+        if a.command == "freeze-targets":
+            with open(a.targets, "x") as f:
+                json.dump(payload, f, indent=2)
+            print("wrote", a.targets, "- record in NOTES.md and commit before final runs")
+        return
+    if Path(a.tuning).resolve() != Path(best["_meta"]["tuning_root"]).resolve():
+        raise ValueError("analysis tuning root differs from primary evidence")
     tuning_runs = load_runs(a.tuning)
-    if a.command == "suggest-targets":
-        return cmd_suggest_targets(tuning_runs)
+    validate_final_manifest(a.runs)
     os.makedirs(a.out, exist_ok=True)
     runs = load_runs(a.runs)
     if not runs:
         raise SystemExit(f"no finished runs in {a.runs}/")
-    targets = json.load(open(a.targets))["targets"]
+    targets = sweep.validate_targets(a.targets, a.best)
     table1(runs, a.out)
     table2(runs, targets, a.out)
     table3(tuning_runs, a.out)
     fig_partitions(runs, a.out)
     fig_curves(runs, a.out)
     fig_seeds(runs, a.out)
-    fig_sensitivity(tuning_runs, a.out)
+    followups = load_runs(a.followups) if a.followups else []
+    if any(r["cfg"]["phase"] != "sensitivity" for r in followups):
+        raise ValueError("follow-up root contains a non-sensitivity run")
+    fig_sensitivity(tuning_runs + followups, a.out, best)
     print("wrote tables and figures to", a.out)
 
 

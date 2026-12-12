@@ -1,43 +1,72 @@
-# FLaaS: tuning-matched comparison of FedAvg, FedProx, FedAdam, FedYogi (CIFAR-10, Dirichlet label skew)
+# FLaaS: tuning-matched federated optimizer comparison
 
-**Status (12 December 2026):** clean project environment established; all 11 synthetic tests passed. Exact package versions are saved in `requirements-lock.txt`. CIFAR-10 experiments have not started. Protocol corrections identified in the review remain pending before research runs.
+**Status (12 December 2026):** protocol safeguards implemented; synthetic verification and evidence are recorded in [results/step3](results/step3/README.md). CIFAR-10 experiments have not started. Next: measure validation-only pilot runs and choose a compute profile.
 
-Start with [the execution guide](START_AND_RUN.md), [review findings](REVIEW_FINDINGS.md), and [experiment log](EXPERIMENT_LOG.md). The commands below describe the current implementation; the guide explains the required corrections and intended research workflow.
+A plain-PyTorch, single-process comparison of FedAvg, FedProx, FedAdam and FedYogi on CIFAR-10 under Dirichlet label skew. This is a simulation study, not a deployed service. Full design: 20 clients, 10 participants/round, one local epoch, GroupNorm CNN (141,034 parameters), alpha {0.1,0.5,1.0}, three reporting seeds. Methods share partition, initialization, participation and data order for a given seed.
 
-Plain-PyTorch simulator (no Flower needed). 20 clients, 10 sampled per round, 1 local epoch, plain SGD, small GroupNorm CNN
-(about 141k parameters), central evaluation of the global model on a 5,000-image validation split and the 10,000-image test set
-every round. For one seed, every method gets the same partition, initial weights, client-sampling sequence and data order.
+## Project records
 
-## Setup (once)
-    python -m venv .venv && source .venv/bin/activate
-    pip install -r requirements.txt
-    python -m pytest -q tests          # must pass before any CIFAR-10 run (about 10 s)
+- [Protocol 1.0](docs/PROTOCOL.md): methods, equal-budget selection, metrics, hypotheses and recovery rules.
+- [Execution guide](START_AND_RUN.md): run and document each step together.
+- [Experiment log](EXPERIMENT_LOG.md) and [append-only decisions](NOTES.md).
+- [Paper draft](docs/PAPER_DRAFT.md): Setup/Methods only; results pending.
+- [Google lab notebook](https://docs.google.com/document/d/1HrCOOqiouHOwg4Y64fCAqpVFg6vtq3UUYucxQdXXlQw/edit?tab=t.0): update after meaningful milestones.
+- [Initial review](REVIEW_FINDINGS.md): historical findings with current resolution notes.
 
-For the validated package versions on a compatible platform, install from `requirements-lock.txt` instead. The baseline uses Python 3.14.7 on macOS arm64; see [the experiment log](EXPERIMENT_LOG.md) for hardware, test commands and device availability.
+## Environment and tests
 
-## Time one round, then pick a compute profile
-    python run.py --method fedavg --alpha 0.5 --seed 0 --rounds 3 --out_root scratch
-    # wall_s column in scratch/fedavg_a0.5_s0/rounds.csv; download/preprocessing time is excluded
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-lock.txt
+python -m pip check
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -m pytest -q tests
+```
 
-## Pipeline
-    python sweep.py tune                  # (--tune_rounds 30 shortens it) 36 runs: 4 methods x 9 configurations, alpha 0.5, seed 100, 50 rounds -> tuning/
-    python sweep.py pick-best             # -> best_configs.json (score = mean validation accuracy of the last 5 rounds)
-    python sweep.py extend                # one follow-up run beyond each grid edge that a best configuration sits on
-    python sweep.py tau                   # tau in {1e-4, 1e-2} for FedAdam and FedYogi
-    python sweep.py pick-best             # again: the winner may change
-    python analyze.py suggest-targets     # tuned FedAvg validation curve -> choose 3 targets, write NOTES.md, create targets.json
-    python sweep.py final --alphas 0.1 0.5 1.0 --seeds 0 1 2     # -> runs/; finished jobs are skipped on rerun
-    python analyze.py all                 # tables and figures into results/ (the Makefile in the zip wraps this as: make figures)
+The validated baseline is Python 3.14.7 on macOS arm64. Use platform-appropriate PyTorch wheels on other hardware and record any environment changes. `.venv` and datasets are excluded from Git.
 
-Sweep execution skips runs that already have a status.json. An interrupted run restarts from round one; there is no checkpoint recovery. Use distinct output roots when changing a protocol or configuration. `run.py` can overwrite an existing run. Sweep `--dry_run` lists what would run.
+## Validation-only pilot
 
-The current pipeline evaluates test accuracy during tuning and allows follow-up searches to change winners under unequal total budgets. Resolve these issues using the review and execution guide before running a comparison described as tuning-matched.
-Optional fifth method: add `--methods fedavg fedprox fedadam fedyogi fedavgm` (FedAvg with server momentum, Hsu et al. 2019).
+```bash
+python run.py --method fedavg --alpha 0.5 --seed 0 --rounds 3 --out_root scratch/pilot_v1
+```
 
-## What each run folder holds
-rounds.csv (one row per round), config.json (hyperparameters, four seeds, git commit, versions, device, command, client sizes),
-partition.csv (20 x 10 class counts), status.json (complete or diverged). Diverged runs are kept and reported.
+`run.py` cannot enable test evaluation. Inspect validation metrics and `wall_s`; download/preprocessing are outside the round timer. Benchmark every primary method and memory use before choosing profile A-D. Use `--eval_batch_size` consistently if memory requires smaller evaluation batches. No real-data runtime has been established yet.
 
-## Known limits (state them in the paper)
-One dataset, one small model, simulation only, hyperparameters tuned at alpha = 0.5 and reused at 0.1 and 1.0,
-3 seeds, 1 local epoch. GPU runs are not bitwise reproducible across different hardware.
+## Primary pipeline (profile A examples)
+
+```bash
+python sweep.py tune --dry_run
+python sweep.py tune
+python sweep.py pick-best
+python analyze.py suggest-targets
+python analyze.py freeze-targets
+# Record targets and profile in NOTES.md; commit winners, targets, notes and scientific source.
+python sweep.py final --dry_run
+python sweep.py final
+python analyze.py all --out results/primary_v1
+```
+
+Defaults: base grid in `tuning/base_v1`, winners in `best_configs_primary.json`, targets in `targets.json`, final runs in `runs/primary_v1`. Exactly nine base configurations per method determine primary winners. All attempts must finish or diverge; at least one valid completed configuration is required per method. Missing/extra/corrupt logs stop selection.
+
+Final runs require committed, unchanged winners, targets, protocol, source and lockfile. Targets are hash-bound to the selected winners and derived only from primary FedAvg validation. Test tensors and test metrics are enabled only in this final phase. For reduced profiles, use matching `--tune_rounds` on tune, pick-best and follow-up commands; choose final alpha/seeds/rounds according to the protocol.
+
+## Separate sensitivity study
+
+```bash
+python sweep.py extend --followup_root tuning/followups_v1
+python sweep.py tau --followup_root tuning/followups_v1
+python analyze.py all --followups tuning/followups_v1 --out results/primary_v1
+```
+
+Follow-ups use validation only and do not replace primary winners. Their unequal extra budgets are disclosed. Table 3 always describes the base grid; the sensitivity figure may include follow-ups. Do not merge their output directories into the base grid.
+
+## Recovery and provenance
+
+Sweeps skip only matching complete/diverged jobs. Configuration, scientific-source, runtime or device mismatches stop execution. An interrupted job requires `--restart-incomplete`, which archives its prior files under `_interrupted/` and restarts at round one. There are no checkpoints. `run.py` refuses to overwrite finished runs. Use one writer per output root.
+
+Each run writes `config.json`, `partition.csv`, `rounds.csv`, `status.json`; sweeps add a manifest. Pilots/tuning have no test columns. Numerical divergence is recorded with a reason; finite chance-level accuracy is not automatically labeled divergence. Final analysis rejects missing/interrupted runs, retains full completed curves and reports failures separately.
+
+## Limits
+
+One dataset, small model, simulation only, tuning at alpha 0.5 reused elsewhere, one local epoch, few reporting seeds. GPU results are not guaranteed bitwise identical across hardware. Synthetic checks and benchmarks establish implementation behavior, not CIFAR-10 accuracy or publication findings.

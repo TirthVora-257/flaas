@@ -24,19 +24,28 @@ def main():
     p.add_argument("--momentum", type=float, default=core.DEFAULTS["momentum"])
     p.add_argument("--epochs", type=int, default=1)
     p.add_argument("--width", type=int, default=32)
-    p.add_argument("--out_root", default="runs")
+    p.add_argument("--out_root", default="scratch/pilot_v1")
+    p.add_argument("--eval_batch_size", type=int, default=2500)
+    p.add_argument("--restart-incomplete", action="store_true")
     p.add_argument("--tag", default="")
     p.add_argument("--data_root", default="./data")
     p.add_argument("--device", default="auto")
     a = p.parse_args()
 
     cfg = dict(method=a.method, alpha=a.alpha, seed=a.seed, rounds=a.rounds, client_lr=a.client_lr,
-               server_lr=a.server_lr, mu=a.mu, tau=a.tau, momentum=a.momentum, epochs=a.epochs, width=a.width)
+               server_lr=a.server_lr, mu=a.mu, tau=a.tau, momentum=a.momentum, epochs=a.epochs, width=a.width,
+               eval_batch_size=a.eval_batch_size)
+    cfg = core.normalized_config(cfg)
     device = core.pick_device(a.device)
     print("device:", device)
-    data = core.load_cifar10_tensors(a.data_root, device)
     out = os.path.join(a.out_root, core.run_name(cfg, a.tag))
-    res = core.run_experiment(cfg, data, out, device, argv=sys.argv)
+    state = core.inspect_run(out, cfg, device)
+    if state in ("complete", "diverged"):
+        raise FileExistsError("run exists; use a new root or tag")
+    if state == "interrupted" and not a.restart_incomplete:
+        raise FileExistsError("pass --restart-incomplete to archive and restart")
+    data = core.load_cifar10_tensors(a.data_root, device, include_test=False)
+    res = core.run_experiment(cfg, data, out, device, argv=sys.argv, restart_incomplete=a.restart_incomplete)
     print(res["status"], "after", res["rounds_done"], "rounds ->", out)
 
 
