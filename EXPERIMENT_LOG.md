@@ -19,7 +19,7 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | --- | --- | --- |
 | Source and plan review | Complete | `REVIEW_FINDINGS.md` |
 | Existing synthetic tests | Passed in review environment | 11 passed; repeat in clean project environment |
-| GitHub and initial commit | Pending | Follow step 1 in `START_AND_RUN.md` |
+| GitHub and initial commit | Complete | Private repository: https://github.com/TirthVora-257/flaas; initial commit `608bedc`, branch `main` |
 | Clean environment and lockfile | Pending | Record Python/packages/device |
 | Protocol corrections | Pending | Validation-only tuning, budget policy, result identity, selection guards |
 | Measured pilot and profile | Pending | Record seconds/round and memory |
@@ -31,6 +31,15 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Results summary and paper draft | Pending | Claims grounded in actual results |
 
 ## Session record template
+
+### Repository setup - 12 December 2026
+
+- Used the Git repository already initialized by the user in `implementation_part2`; renamed the unborn branch from `master` to `main`.
+- Added ignore rules for pytest/plot caches, local environment files and model checkpoints; verified data, scratch and virtual environments are excluded.
+- Added the current project status and documentation links to README; corrected timing and sweep restart descriptions. Scientific Python code was unchanged.
+- Reviewed the staged file list and whitespace checks. Initial commit `608bedc` contains 13 source/documentation files.
+- Created the private repository https://github.com/TirthVora-257/flaas and pushed `main`; local `main` tracks `origin/main`.
+- The review-time status above is historical. Repository setup is now complete; the clean environment, lockfile, protocol corrections and CIFAR-10 runs remain pending.
 
 Copy this block for each session; use explicit IST timestamps.
 

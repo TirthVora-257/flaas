@@ -8,3 +8,4 @@
 - (date): final runs finished: <list of alpha/seed/method; anything cut and why>.
 
 - 12 Dec 2026: repository setup uses implementation_part2 as its root; implementation_part1 remains outside the repository as a local pilot reference. GitHub repository will initially be private. Synthetic review tests passed (11); CIFAR-10 experiments and protocol corrections remain pending. Undated entries above are templates, not completed milestones.
+- 12 Dec 2026: created private GitHub repository https://github.com/TirthVora-257/flaas and pushed initial commit 608bedc on main. Repository setup is complete; no CIFAR-10 experiment was run during setup.
