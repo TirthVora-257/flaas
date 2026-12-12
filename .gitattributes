@@ -1,0 +1,2 @@
+# Preserve Python csv.writer's standard CRLF bytes in checksummed evidence.
+*.csv -text whitespace=cr-at-eol
