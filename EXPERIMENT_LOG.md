@@ -18,9 +18,9 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Milestone | Status | Evidence / next action |
 | --- | --- | --- |
 | Source and plan review | Complete | `REVIEW_FINDINGS.md` |
-| Existing synthetic tests | Passed in review environment | 11 passed; repeat in clean project environment |
+| Existing synthetic tests | Passed in clean project environment | 11 passed in 16.32 seconds; no pytest warnings |
 | GitHub and initial commit | Complete | Private repository: https://github.com/TirthVora-257/flaas; initial commit `608bedc`, branch `main` |
-| Clean environment and lockfile | Pending | Record Python/packages/device |
+| Clean environment and lockfile | Complete | `.venv`, `requirements-lock.txt`; Python 3.14.7, Apple M4, MPS available |
 | Protocol corrections | Pending | Validation-only tuning, budget policy, result identity, selection guards |
 | Measured pilot and profile | Pending | Record seconds/round and memory |
 | Primary tuning | Pending | 36 base configurations |
@@ -31,6 +31,30 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Results summary and paper draft | Pending | Claims grounded in actual results |
 
 ## Session record template
+
+### Clean environment baseline - 12 December 2026, 17:18 IST
+
+- Created a new `.venv` in `implementation_part2` using Python 3.14.7. Installed from `requirements.txt`; no packages were borrowed from the older pilot environment.
+- Host: macOS 27.2.1, arm64, Mac16,12, Apple M4, 16 GiB RAM.
+- Direct package versions: torch 2.11.0, torchvision 0.26.0, NumPy 2.5.5, Matplotlib 3.11.2, pytest 9.2.0. Installer: pip 26.2.1. Exact installed package versions are in `requirements-lock.txt` (pip itself is recorded here because ordinary `pip freeze` omits it).
+- `pip check`: no broken requirements. `OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 .venv/bin/python -m pytest -q tests`: **11 passed in 16.32 seconds**, no pytest warnings. These are CPU synthetic tests, not an MPS training benchmark.
+- Device probe outside the sandbox: CUDA unavailable, MPS built and available. The prior sandbox-only MPS result did not reflect native accelerator availability.
+- Pip reported a sandbox cache-permission warning during checks/freeze; the checks completed successfully. No dependency conflicts were reported.
+- NumPy differs from the older review environment (2.4.4 -> 2.5.5), as permitted by the direct requirements. The clean environment passed the existing suite with this version.
+- Updated the misleading comment in `requirements.txt`; dependency constraints and scientific Python code are unchanged. `.venv` remains ignored by Git.
+- No CIFAR-10 data was downloaded and no real-data experiment was run. Next: step 3, protocol corrections and regression checks.
+
+Commands executed from the repository root:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip check
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 .venv/bin/python -m pytest -q tests
+.venv/bin/python -m pip freeze > requirements-lock.txt
+```
+
+To activate this environment in a new Terminal session, use `source .venv/bin/activate` from the repository root. To recreate the validated package versions on a compatible Mac/Python environment, install with `python -m pip install -r requirements-lock.txt`. Accelerator availability and compatibility must be checked separately on a different platform.
 
 ### Repository setup - 12 December 2026
 

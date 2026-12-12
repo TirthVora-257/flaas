@@ -1,4 +1,4 @@
-# Versions used while developing and testing (the same ones as your venv, so nothing needs reinstalling)
+# Direct dependencies; requirements-lock.txt records the validated environment's exact versions.
 torch==2.11.0
 torchvision==0.26.0
 numpy>=2.0

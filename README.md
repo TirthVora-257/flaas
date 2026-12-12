@@ -1,6 +1,6 @@
 # FLaaS: tuning-matched comparison of FedAvg, FedProx, FedAdam, FedYogi (CIFAR-10, Dirichlet label skew)
 
-**Status (12 December 2026):** simulator and 11 synthetic tests verified; CIFAR-10 experiments have not started. Protocol corrections identified in the review remain pending before research runs.
+**Status (12 December 2026):** clean project environment established; all 11 synthetic tests passed. Exact package versions are saved in `requirements-lock.txt`. CIFAR-10 experiments have not started. Protocol corrections identified in the review remain pending before research runs.
 
 Start with [the execution guide](START_AND_RUN.md), [review findings](REVIEW_FINDINGS.md), and [experiment log](EXPERIMENT_LOG.md). The commands below describe the current implementation; the guide explains the required corrections and intended research workflow.
 
@@ -12,6 +12,8 @@ every round. For one seed, every method gets the same partition, initial weights
     python -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
     python -m pytest -q tests          # must pass before any CIFAR-10 run (about 10 s)
+
+For the validated package versions on a compatible platform, install from `requirements-lock.txt` instead. The baseline uses Python 3.14.7 on macOS arm64; see [the experiment log](EXPERIMENT_LOG.md) for hardware, test commands and device availability.
 
 ## Time one round, then pick a compute profile
     python run.py --method fedavg --alpha 0.5 --seed 0 --rounds 3 --out_root scratch

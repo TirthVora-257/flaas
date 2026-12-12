@@ -9,3 +9,4 @@
 
 - 12 Dec 2026: repository setup uses implementation_part2 as its root; implementation_part1 remains outside the repository as a local pilot reference. GitHub repository will initially be private. Synthetic review tests passed (11); CIFAR-10 experiments and protocol corrections remain pending. Undated entries above are templates, not completed milestones.
 - 12 Dec 2026: created private GitHub repository https://github.com/TirthVora-257/flaas and pushed initial commit 608bedc on main. Repository setup is complete; no CIFAR-10 experiment was run during setup.
+- 12 Dec 2026, 17:18 IST: step 2 complete. Created clean .venv with Python 3.14.7; pip check passed and all 11 synthetic tests passed in 16.32 seconds. Froze package versions in requirements-lock.txt. Apple M4 / 16 GiB / macOS 27.2.1; native MPS available, CUDA unavailable. Protocol corrections remain pending before CIFAR-10 runs.
