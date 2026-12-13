@@ -16,3 +16,6 @@
 - 12 Dec 2026: step 3 verified on source commit e879335: 38 tests passed (JUnit 16.562 s), 36-job tuning dry run, 16 successful synthetic benchmark attempts including warmups. Evidence/screenshots are in results/step3 and the Google lab notebook is updated. Synthetic timings do not choose a CIFAR-10 compute profile; step 4 remains next.
 
 - 13 Dec 2026 IST: step 4 complete. Chose profile B on Apple M4 MPS with evaluation batch 500. Tune 36 jobs at alpha 0.5, seed 100, 50 rounds each. Final scope: four methods, alpha 0.1 and 0.5, seeds 0–2, 100 rounds, 24 jobs. Profile B is estimated at 20.26 h primary, 22.83 h with follow-ups, and 26.26 h with a 15% buffer (or 27.89 h using the slower FedAvg repeat). Alpha 1.0 is omitted, so H1 is partially evaluated. Pilot evidence: results/step4.
+
+- 13 Dec 2026, 09:23 IST: step 5 completed all 36 primary-grid jobs and selected winners by mean validation accuracy over rounds 46–50. Evidence is in `tuning/base_v1/` and `best_configs_primary.json`.
+- 13 Dec 2026, 09:32 IST: step 6 froze targets at 35%, 40% and 45% before final evaluation. The primary FedAvg winner (client LR 0.03, server LR 1.0) had trailing-five-round validation means of 35.872%, 43.948% and 48.600% at rounds 15, 30 and 45. The protocol floors each to a five-percentage-point increment. `targets.json` binds the targets to `best_configs_primary.json`.

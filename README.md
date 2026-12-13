@@ -1,6 +1,6 @@
 # FLaaS: tuning-matched federated optimizer comparison
 
-**Status (13 December 2026):** CIFAR-10 validation pilots complete. [Profile B selected](results/step4/README.md) on Apple M4 MPS with evaluation batch 500. Primary tuning is next.
+**Status (13 December 2026):** [Profile B](results/step4/README.md) selected, all 36 primary tuning jobs complete, and targets frozen at 35%, 40% and 45%. Final evaluation is step 7.
 
 A plain-PyTorch, single-process comparison of FedAvg, FedProx, FedAdam and FedYogi on CIFAR-10 under Dirichlet label skew. This is a simulation study, not a deployed service. Full design: 20 clients, 10 participants/round, one local epoch, GroupNorm CNN (141,034 parameters), alpha {0.1,0.5,1.0}, three reporting seeds. Methods share partition, initialization, participation and data order for a given seed.
 

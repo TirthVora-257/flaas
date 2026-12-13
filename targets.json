@@ -1,0 +1,15 @@
+{
+  "targets": [
+    0.35,
+    0.4,
+    0.45
+  ],
+  "primary_best_sha256": "1f603ed8fdbab50e2a6cc9ae345797b9543a130250fa9fdea8028fdbf4a10412",
+  "source_run": "fedavg_a0.5_s100_client_lr0.03_server_lr1",
+  "validation_rounds": [
+    15,
+    30,
+    45
+  ],
+  "rule": "trailing-5 validation means at ceil(30/60/90% horizon), floor to 0.05"
+}

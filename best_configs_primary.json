@@ -1,0 +1,52 @@
+{
+  "fedavg": {
+    "client_lr": 0.03,
+    "server_lr": 1.0,
+    "mu": 0.0,
+    "tau": 0.001,
+    "momentum": 0.9,
+    "val_score": 0.5334,
+    "run": "fedavg_a0.5_s100_client_lr0.03_server_lr1"
+  },
+  "fedprox": {
+    "client_lr": 0.03,
+    "server_lr": 1.0,
+    "mu": 0.001,
+    "tau": 0.001,
+    "momentum": 0.9,
+    "val_score": 0.5329200000000001,
+    "run": "fedprox_a0.5_s100_client_lr0.03_server_lr1_mu0.001"
+  },
+  "fedadam": {
+    "client_lr": 0.1,
+    "server_lr": 0.03,
+    "mu": 0.0,
+    "tau": 0.001,
+    "momentum": 0.9,
+    "val_score": 0.57744,
+    "run": "fedadam_a0.5_s100_client_lr0.1_server_lr0.03_tau0.001"
+  },
+  "fedyogi": {
+    "client_lr": 0.1,
+    "server_lr": 0.03,
+    "mu": 0.0,
+    "tau": 0.001,
+    "momentum": 0.9,
+    "val_score": 0.57448,
+    "run": "fedyogi_a0.5_s100_client_lr0.1_server_lr0.03_tau0.001"
+  },
+  "_meta": {
+    "selection": "primary-nine-only",
+    "methods": [
+      "fedavg",
+      "fedprox",
+      "fedadam",
+      "fedyogi"
+    ],
+    "rounds": 50,
+    "eval_batch_size": 500,
+    "tuning_root": "tuning/base_v1",
+    "source_sha256": "7ffa903c8f8eda3965315f4d9651d69710cd429178c42e5ff45356b751c45468",
+    "git_commit": "d775fcbe18e175e5782d12ecb02552c6767a0ee3"
+  }
+}

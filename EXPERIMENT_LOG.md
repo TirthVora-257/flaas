@@ -23,8 +23,8 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Clean environment and lockfile | Complete | `.venv`, `requirements-lock.txt`; Python 3.14.7, Apple M4, MPS available |
 | Protocol corrections | Complete | Protocol 1.0, source commit `e879335`, 38 passing tests; profile choice pending step 4 |
 | Measured pilot and profile | Complete | Apple M4 MPS, profile B, evaluation batch 500. [Measured evidence](results/step4/README.md). |
-| Primary tuning | Pending | 36 base configurations |
-| Winners and targets frozen | Pending | Commit before final test evaluation |
+| Primary tuning | Complete | All 36 base configurations finished and four winners selected |
+| Winners and targets frozen | Complete | `best_configs_primary.json` and `targets.json` |
 | Final runs | Pending | Expected count depends on profile |
 | Sensitivity checks | Pending | Keep separate from primary winners |
 | Audited tables and figures | Pending | Rebuild from versioned raw logs |
@@ -61,6 +61,27 @@ Steady timing averages rounds 2 and 3. Setup took 1,311.08 seconds including the
 Profile B is frozen for the current project plan. Its estimate is 20.26 hours primary, 22.83 hours with all follow-ups, and 26.26 hours after a 15% runtime buffer. Substituting the slower FedAvg repeat yields 27.89 buffered hours. Profile A reached 33.44 buffered hours. Profile B omits alpha 1.0 and keeps all methods, seeds, and round horizons fixed. H1 is partially evaluated. Estimates use the pilot partition and a proxy for extra final-evaluation cost. See the [pilot report and screenshots](results/step4/README.md) for raw logs, data source and profile calculations.
 
 Step 5 starts with a 36-job tuning grid at alpha 0.5, seed 100 and 50 rounds per job. Use `--device mps --eval_batch_size 500` for the tuning run. Pass `--eval_batch_size 500` to `pick-best` and to subsequent follow-ups and finals. Primary tuning has yet to start.
+
+## Step 5 primary tuning launch, 13 December 2026 IST
+
+Started at 02:01:53 IST on Apple M4 MPS. The manifest at `tuning/base_v1/manifest.json` contains 36 configurations with 50 rounds each, alpha 0.5, seed 100 and evaluation batch 500. The first FedAvg job logged validation accuracy 10.84% and a round time of 18.6 s. Its CSV schema was checked for validation-only output.
+
+The local runner writes progress to `scratch/step5/console.log`. It selects winners after a successful sweep and records the sweep and selection exit codes in `scratch/step5/status.txt`. A successful selection writes `best_configs_primary.json`. Terminal run counts and winning scores remain pending while the sweep runs. Freeze the targets in step 6 after reviewing the completed sweep and winners.
+
+## Steps 5 and 6 completion, 13 December 2026 IST
+
+The base sweep and winner selection finished at 09:23:53 IST, 7 h 22 min after launch. All 36 configurations completed 50 rounds, with 0 diverged and 0 unfinished. All 1,800 logged rounds have validation-only schemas. The median completed job took 715.699 seconds, and the sum of run wall times was 7.364 hours. The grid, status files and round logs are in `tuning/base_v1/`.
+
+| Method | Client LR | Server LR | Method parameter | Mean validation accuracy, rounds 46–50 |
+| --- | ---: | ---: | --- | ---: |
+| FedAvg | 0.03 | 1.00 | | 53.340% |
+| FedProx | 0.03 | 1.00 | mu = 0.001 | 53.292% |
+| FedAdam | 0.10 | 0.03 | tau = 0.001 | 57.744% |
+| FedYogi | 0.10 | 0.03 | tau = 0.001 | 57.448% |
+
+At 09:32 IST, `analyze.py freeze-targets --tuning tuning/base_v1` applied the protocol rule to the winning FedAvg validation curve. The trailing-five-round means at rounds 15, 30 and 45 were 35.872%, 43.948% and 48.600%. Flooring each to five percentage points yielded **35%, 40% and 45%**. They are distinct and increasing. `targets.json` records the run, round indices, rule and SHA-256 binding to `best_configs_primary.json`.
+
+Profile B final scope is 24 jobs, four methods at alpha 0.1 and 0.5 across seeds 0–2, 100 rounds each. Final training and test evaluation are pending step 7.
 
 ## Session record template
 
