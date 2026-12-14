@@ -1,0 +1,6 @@
+| hypothesis | decision rule (PROTOCOL.md) | evidence | verdict |
+|---|---|---|---|
+| H1 | Adaptive faster than FedAvg at alpha 0.1 on >= 2 targets, with a smaller gap at alpha 1.0 | FedAdam 17, 23, 36 vs FedAvg 23, 38, 52 median rounds at alpha 0.1; FedYogi 17, 23, 36 vs FedAvg 23, 38, 52 median rounds at alpha 0.1 (targets 35%, 40%, 45%); seeds reaching each target: 3/3 | Partially evaluated (inconclusive): alpha 1.0 not run. At alpha 0.1, FedAdam and FedYogi reached at least two targets in fewer median rounds than FedAvg. |
+| H2 | G = best minus median FedAvg grid score exceeds max(0, A), A = best adaptive minus best FedAvg (alpha 0.5, seed 100) | G = 13.548, A = 4.404 points; FedAvg 9/9, FedProx 9/9, FedAdam 9/9, FedYogi 9/9 base runs completed | Met: G = 13.548 > max(0, A = 4.404) points |
+| H3 | Mean FedProx final accuracy inside FedAvg seed min-max at each alpha | alpha 0.1: 53.976% in [51.660, 57.194]%, 3+3/6 complete; alpha 0.5: 63.611% in [62.926, 64.230]%, 3+3/6 complete | Met (descriptive overlap at every included alpha; not statistical equivalence) |
+| H4 | Validation range over tau {1e-4, 1e-3, 1e-2} exceeds FedAvg range over its 3 server LRs | FedAvg 39.740; FedAdam 12.876; FedYogi 13.092 points | FedAdam: not supported (tau range 12.876 vs FedAvg 39.740 points); FedYogi: not supported (tau range 13.092 vs FedAvg 39.740 points) |

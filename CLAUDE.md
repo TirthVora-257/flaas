@@ -71,6 +71,7 @@ Use a mirror/archive file only if its recorded MD5 is exactly `c58f30108f718f927
 | `run.py` | Single validation-only run entry point; not a route for test evaluation |
 | `sweep.py` | `tune`, `pick-best`, `extend`, `tau`, `final`; manifests, run identity and safe resume behavior |
 | `analyze.py` | Validation-derived target selection/freezing and paper tables/figures from run CSVs |
+| `hypotheses.py` | H1–H4 verdicts from raw run CSVs under the PROTOCOL.md rules; writes `results/step8/table4_hypotheses.*`; tested in `tests/test_hypotheses.py` |
 | `tests/` | Synthetic/core and protocol regression suite |
 | `docs/PROTOCOL.md` | Frozen protocol and H1–H4 criteria; definitive methods reference |
 | `docs/PAPER_DRAFT.md` | Working paper text; empirical Results inserted, but audit/citations and final writing remain |
@@ -119,7 +120,7 @@ Follow-ups must stay validation-only; do not open/evaluate the test split in the
 - Fill the claim-to-evidence register in `EXPERIMENT_LOG.md` with run groups, metrics, generated exhibits and limitations.
 - Create a concise `RESULTS.md` if useful for readers, with setup, primary results, plots/tables, limitations and repository link.
 - Finish Related Work and verify all bibliographic details/equations against original sources. Then audit Results, write Discussion/limitations, and draft Introduction/Abstract last. Do not claim significance, novelty, publication, or a universally winning method.
-- Reconcile stale status statements in `README.md`, `START_AND_RUN.md`, the `EXPERIMENT_LOG.md` milestone table/template, and the profile-pending sentence in `docs/PROTOCOL.md`. Keep old event logs recognizable as historical rather than rewriting their chronology.
+- Reconcile stale status statements in `README.md`, `START_AND_RUN.md`, the `EXPERIMENT_LOG.md` milestone table/template, and the profile-pending sentence in `docs/PROTOCOL.md`. Caution: `docs/PROTOCOL.md`, `fl_core.py`, `run.py`, `sweep.py`, `analyze.py` and `requirements-lock.txt` are inside the source fingerprint; editing any of them makes `analyze.py all` reject the existing final manifest. Record the PROTOCOL.md status correction in README/EXPERIMENT_LOG instead of editing that file. Keep old event logs recognizable as historical rather than rewriting their chronology.
 - Keep local docs and the Google lab notebook synchronized after each meaningful milestone. If direct Google Docs editing is unavailable, use the user's uploaded `.docx` workflow and clearly distinguish the local copy from the cloud original.
 
 ### 4. Review repository changes before publishing
