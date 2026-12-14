@@ -1,0 +1,307 @@
+{
+  "H1": {
+    "alphas_run": [
+      0.1,
+      0.5
+    ],
+    "alphas_missing": [
+      1.0
+    ],
+    "targets": [
+      0.35,
+      0.4,
+      0.45
+    ],
+    "medians": {
+      "fedadam@0.1": [
+        {
+          "median": 17.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 23.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 36.0,
+          "reached": 3,
+          "attempted": 3
+        }
+      ],
+      "fedadam@0.5": [
+        {
+          "median": 14.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 20.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 28.0,
+          "reached": 3,
+          "attempted": 3
+        }
+      ],
+      "fedavg@0.1": [
+        {
+          "median": 23.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 38.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 52.0,
+          "reached": 3,
+          "attempted": 3
+        }
+      ],
+      "fedavg@0.5": [
+        {
+          "median": 13.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 18.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 28.0,
+          "reached": 3,
+          "attempted": 3
+        }
+      ],
+      "fedprox@0.1": [
+        {
+          "median": 23.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 38.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 52.0,
+          "reached": 3,
+          "attempted": 3
+        }
+      ],
+      "fedprox@0.5": [
+        {
+          "median": 13.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 18.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 28.0,
+          "reached": 3,
+          "attempted": 3
+        }
+      ],
+      "fedyogi@0.1": [
+        {
+          "median": 17.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 23.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 36.0,
+          "reached": 3,
+          "attempted": 3
+        }
+      ],
+      "fedyogi@0.5": [
+        {
+          "median": 14.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 20.0,
+          "reached": 3,
+          "attempted": 3
+        },
+        {
+          "median": 28.0,
+          "reached": 3,
+          "attempted": 3
+        }
+      ]
+    },
+    "per_method": {
+      "fedadam": {
+        "targets_faster_at_low_alpha": [
+          0.35,
+          0.4,
+          0.45
+        ],
+        "low_alpha_component_met": true,
+        "gap_fedavg_minus_method_rounds": {
+          "0.1": [
+            6.0,
+            15.0,
+            16.0
+          ],
+          "0.5": [
+            -1.0,
+            -2.0,
+            0.0
+          ]
+        }
+      },
+      "fedyogi": {
+        "targets_faster_at_low_alpha": [
+          0.35,
+          0.4,
+          0.45
+        ],
+        "low_alpha_component_met": true,
+        "gap_fedavg_minus_method_rounds": {
+          "0.1": [
+            6.0,
+            15.0,
+            16.0
+          ],
+          "0.5": [
+            -1.0,
+            -2.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "verdict": "Partially evaluated (inconclusive): alpha 1.0 not run. At alpha 0.1, FedAdam and FedYogi reached at least two targets in fewer median rounds than FedAvg."
+  },
+  "H2": {
+    "G_points": 13.548,
+    "A_points": 4.404,
+    "counts": {
+      "fedavg": {
+        "attempted": 9,
+        "completed": 9
+      },
+      "fedprox": {
+        "attempted": 9,
+        "completed": 9
+      },
+      "fedadam": {
+        "attempted": 9,
+        "completed": 9
+      },
+      "fedyogi": {
+        "attempted": 9,
+        "completed": 9
+      }
+    },
+    "best_points": {
+      "fedavg": 53.34,
+      "fedprox": 53.292,
+      "fedadam": 57.744,
+      "fedyogi": 57.448
+    },
+    "fedavg_median_points": 39.792,
+    "final_test_diff_adaptive_minus_fedavg_points": {
+      "0.1": {
+        "fedadam": 0.808,
+        "fedyogi": 0.711
+      },
+      "0.5": {
+        "fedadam": 4.793,
+        "fedyogi": 5.116
+      }
+    },
+    "criterion_met": true,
+    "verdict": "Met: G = 13.548 > max(0, A = 4.404) points"
+  },
+  "H3": {
+    "per_alpha": {
+      "0.1": {
+        "fedprox_mean": 53.976,
+        "fedavg_min": 51.66,
+        "fedavg_max": 57.194,
+        "fedavg_completed": 3,
+        "fedprox_completed": 3,
+        "planned_seeds": 3,
+        "all_complete": true,
+        "inside": true
+      },
+      "0.5": {
+        "fedprox_mean": 63.611,
+        "fedavg_min": 62.926,
+        "fedavg_max": 64.23,
+        "fedavg_completed": 3,
+        "fedprox_completed": 3,
+        "planned_seeds": 3,
+        "all_complete": true,
+        "inside": true
+      }
+    },
+    "verdict": "Met (descriptive overlap at every included alpha; not statistical equivalence)"
+  },
+  "H4": {
+    "fedavg": {
+      "fixed_client_lr": 0.03,
+      "scores_by_server_lr": {
+        "0.3": 39.792,
+        "1": 53.34,
+        "3": 13.6
+      },
+      "range_points": 39.74,
+      "complete": true
+    },
+    "fedadam": {
+      "fixed_client_lr": 0.1,
+      "fixed_server_lr": 0.03,
+      "scores_by_tau": {
+        "0.0001": 50.788,
+        "0.001": 57.744,
+        "0.01": 44.868
+      },
+      "range_points": 12.876,
+      "complete": true,
+      "more_sensitive_than_fedavg": false
+    },
+    "fedyogi": {
+      "fixed_client_lr": 0.1,
+      "fixed_server_lr": 0.03,
+      "scores_by_tau": {
+        "0.0001": 50.36,
+        "0.001": 57.448,
+        "0.01": 44.356
+      },
+      "range_points": 13.092,
+      "complete": true,
+      "more_sensitive_than_fedavg": false
+    },
+    "verdict": "FedAdam: not supported (tau range 12.876 vs FedAvg 39.740 points); FedYogi: not supported (tau range 13.092 vs FedAvg 39.740 points)"
+  },
+  "inputs": {
+    "runs": "runs/primary_v1",
+    "tuning": "tuning/base_v1",
+    "followups": "tuning/followups_v1",
+    "best": "best_configs_primary.json",
+    "targets": "targets.json"
+  }
+}

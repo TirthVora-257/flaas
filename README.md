@@ -56,8 +56,11 @@ Final runs require committed, unchanged winners, targets, protocol, source and l
 ```bash
 python sweep.py extend --device mps --eval_batch_size 500 --followup_root tuning/followups_v1
 python sweep.py tau --device mps --eval_batch_size 500 --followup_root tuning/followups_v1
-python analyze.py all --followups tuning/followups_v1 --out results/primary_v1
+python analyze.py all --followups tuning/followups_v1 --out results/step8
+python hypotheses.py --followups tuning/followups_v1 --out results/step8
 ```
+
+`hypotheses.py` recomputes the H1–H4 decision rules of `docs/PROTOCOL.md` from the raw run CSVs and writes `table4_hypotheses.{md,csv}` plus `table4_hypotheses_detail.json`.
 
 Follow-ups use validation only and do not replace primary winners. Their unequal extra budgets are disclosed. Table 3 always describes the base grid; the sensitivity figure may include follow-ups. Do not merge their output directories into the base grid.
 

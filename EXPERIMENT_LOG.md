@@ -27,7 +27,7 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Winners and targets frozen | Complete | `best_configs_primary.json` and `targets.json` |
 | Final runs | Complete | 24/24 complete, 100 rounds each; 2 interrupted attempts preserved under `runs/primary_v1/_interrupted/`; outputs in `results/step7/` |
 | Sensitivity checks | Complete | 7/7 validation-only follow-ups complete in `tuning/followups_v1/`; no divergence; outputs in `results/step8/`; primary winners unchanged |
-| Audited tables and figures | Pending | Rebuild from versioned raw logs |
+| Audited tables and figures | Hypothesis table complete | `results/step8/` (tables 1–4, figures 1–4); `hypotheses.py` recomputes H1–H4 from raw CSVs |
 | Results summary and paper draft | Results inserted | `docs/PAPER_DRAFT.md`; audit, Related Work, Discussion, Introduction and Abstract remain |
 
 ## Step 3 completion - 12 December 2026, verification started 17:53 IST
@@ -128,6 +128,19 @@ H4 under the protocol rule, computed from raw `rounds.csv` files (to be regenera
 `results/step8/fig3_hyperparameter_sensitivity.png` now shows the extension cells and a tau panel with three points and a legend for each adaptive method; no Matplotlib legend warning was emitted. The primary tables regenerated in `results/step8/` are byte-identical to `results/step7/`.
 
 Timing irregularity: the Mac entered clamshell sleep on battery at 15:27:42 IST and stayed lid-closed until 19:15:06 IST, with repeated maintenance sleep/dark-wake cycles. `caffeinate -i` does not prevent lid-close sleep. Training progressed only during wake periods, so two FedYogi tau runs record inflated wall times (88.3 and 156.5 minutes, with single rounds up to 1,494 s); the other five took 12.8–14.7 minutes. Rounds are sequential with no time-dependent logic, so the scores are unaffected; do not use these two wall times as timing evidence. Total recorded follow-up time is 5.24 job-hours.
+
+## Step 9 hypothesis audit, 14 December 2026 IST
+
+Added `hypotheses.py`, which recomputes the H1–H4 decision rules in `docs/PROTOCOL.md` from raw `rounds.csv` files with the metric functions in `analyze.py`. It validates the final manifest, the frozen winners/targets, the nine-run base grids and that tuning/follow-up runs contain no test metrics before computing anything. `python hypotheses.py --followups tuning/followups_v1 --out results/step8` wrote `table4_hypotheses.{md,csv}` and `table4_hypotheses_detail.json`. Five synthetic decision-rule tests in `tests/test_hypotheses.py` cover the nine-grid requirement, censoring, missing/diverged values and the inconclusive paths; the full suite reports 43 passed. The script is outside the source fingerprint, so the Step 7 manifest still validates.
+
+| Hypothesis | Evidence (from raw CSVs) | Verdict |
+| --- | --- | --- |
+| H1 | Median rounds to 35/40/45% at alpha 0.1: FedAdam and FedYogi 17, 23, 36; FedAvg 23, 38, 52; every group 3/3 seeds reached. At alpha 0.5 the FedAvg-minus-adaptive gaps are −1, −2, 0 rounds (descriptive only). | Partially evaluated (inconclusive): alpha 1.0 not run; the alpha 0.1 component holds for both adaptive methods on all three targets |
+| H2 | G = 13.548, A = 4.404 points; 9/9 base runs completed for each method. Final-test differences (adaptive minus FedAvg mean): alpha 0.1 FedAdam +0.808, FedYogi +0.711; alpha 0.5 FedAdam +4.793, FedYogi +5.116 points. | Met (tuning spread, not causality) |
+| H3 | alpha 0.1: FedProx mean 53.976% inside FedAvg [51.660, 57.194]%; alpha 0.5: 63.611% inside [62.926, 64.230]%; 6/6 runs complete per alpha. | Met (descriptive overlap, not equivalence) |
+| H4 | FedAvg server-LR range 39.740; FedAdam tau range 12.876; FedYogi tau range 13.092 points; all values complete. | Not supported for FedAdam or FedYogi |
+
+These verdicts match the provisional values recorded in steps 7 and 8. Three reporting seeds and one tuning seed; no significance claims.
 
 ## Session record template
 
