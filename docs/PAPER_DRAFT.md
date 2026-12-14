@@ -1,6 +1,6 @@
 # FLaaS empirical study - working draft
 
-Status as of 14 December 2026. CIFAR-10 validation pilots informed the compute profile. Primary tuning, the 24-run final comparison, the sensitivity follow-ups and the hypothesis audit are complete; Results are audited against the generated exhibits in `results/step8/`. Protocol 1.0 is in PROTOCOL.md.
+Status as of 14 December 2026. CIFAR-10 validation pilots informed the compute profile. Primary tuning, the 24-run final comparison, the sensitivity follow-ups and the hypothesis audit are complete; Results are audited against the generated exhibits in `results/step8/`. Related Work and Discussion are drafted; the Introduction and Abstract remain. Protocol 1.0 is in PROTOCOL.md.
 
 ## Working title
 
@@ -98,11 +98,59 @@ The validation-only follow-ups (Figure 3) change one setting at a time from each
 | H3 | Mean FedProx final accuracy lies inside the FedAvg seed range at each alpha | Met at alpha 0.1 and 0.5 (descriptive overlap, not equivalence) |
 | H4 | An adaptive method's validation range over three tau values exceeds FedAvg's range over its three server learning rates | Not supported: 12.876 (FedAdam) and 13.092 (FedYogi) against 39.740 points |
 
+### Late-training diagnostics
+
+**Table 5.** Descriptive diagnostics over the last 20 of 100 rounds of each final run, as min–max across the three seeds. Mean abs. change between rounds: mean absolute difference in test accuracy between consecutive rounds. Test peak minus final: highest test accuracy reached in the run minus the final (last-five-round) accuracy; the peak is selected on test data, so it is not a performance estimate and is used for no other result. Client-update norm: mean L2 norm of the sampled clients' local updates. Computed after the final runs by `diagnostics.py`; source: `table5_diagnostics.md`, per-run values in `table5_diagnostics_long.csv`.
+
+| alpha | Method | Mean abs. change between rounds (points) | Test peak minus final (points) | Client-update norm |
+|---|---|---|---|---|
+| 0.1 | FedAvg | 4.29–6.52 | 4.48–7.20 | 0.482–0.511 |
+| 0.1 | FedProx | 4.36–6.57 | 4.41–7.16 | 0.482–0.511 |
+| 0.1 | FedAdam | 3.50–4.74 | 1.05–12.43 | 0.886–0.943 |
+| 0.1 | FedYogi | 3.65–4.59 | 3.94–11.55 | 0.869–0.942 |
+| 0.5 | FedAvg | 0.91–1.93 | 0.54–2.90 | 0.452–0.459 |
+| 0.5 | FedProx | 0.93–1.96 | 0.66–2.94 | 0.452–0.459 |
+| 0.5 | FedAdam | 3.27–4.16 | 2.36–6.59 | 0.809–0.815 |
+| 0.5 | FedYogi | 2.29–3.36 | 2.75–4.36 | 0.799–0.810 |
+
 **Figures.** Figure 1 (`fig1_partitions.png`): client class composition for seed 0 at each alpha. Figure 2 (`fig2_test_accuracy_vs_round.png`): mean test accuracy per round with min–max bands over three seeds; the FedAvg line lies under the FedProx line because their curves almost coincide. Figure 3 (`fig3_hyperparameter_sensitivity.png`): base-grid and follow-up validation scores per method, and the tau check for the adaptive methods. Figure 4 (`fig4_every_seed.png`): test accuracy per round for every seed.
 
 ## Discussion and limitations
 
-Known design limits: one dataset, small model, simulation only, tuning at alpha 0.5 reused elsewhere, one local epoch, and only three reporting seeds. Follow-up sensitivity budgets are unequal and remain separate from these primary results. Hardware-specific determinism is not guaranteed. Profile B omits alpha 1.0, so we can evaluate H1 only partially.
+### What the results show
+
+Under an equal nine-configuration tuning budget, the two adaptive server optimizers and FedAvg rank differently depending on the label skew and on the metric. At alpha 0.5, FedAdam and FedYogi finish about five points higher than FedAvg, and every adaptive seed finishes above every FedAvg seed, but they reach the three frozen targets no sooner. At alpha 0.1 the opposite holds: they reach every target 6–16 rounds sooner in median, but their mean final accuracy is within one point of FedAvg's and varies far more across seeds. FedProx is indistinguishable from FedAvg in both settings. These are three-seed descriptive comparisons on one dataset and model; we make no significance claims.
+
+### The two metrics measure different phases of training
+
+The frozen targets (35%, 40%, 45%) were taken from FedAvg's validation curve over the 50-round tuning horizon, before any test data were seen. At alpha 0.5 every seed reaches all three by round 29, while the adaptive and FedAvg mean curves only separate after about round 40 (Figure 2). Rounds-to-target therefore summarizes early progress, and final accuracy summarizes the end of a 100-round run; at alpha 0.5 they disagree because the gap opens after the targets are met. We keep the frozen targets: choosing higher ones now, after seeing the test curves, would be a post hoc choice. A study aimed at late-training speed would need targets fixed in advance from a longer validation horizon.
+
+### Final accuracy at alpha 0.1 is noisy
+
+Under strong skew the test curves oscillate from round to round. Over the last 20 rounds, the mean absolute change between consecutive rounds is 4.3–6.6 points for FedAvg and FedProx and 3.5–4.7 points for FedAdam and FedYogi, against 0.9–1.9 points for FedAvg at alpha 0.5 (Table 5). A five-round mean taken from such a curve depends on where in the oscillation the run ends. On seed 1, where both adaptive methods finish below FedAvg, their last-five-round means lie 12.4 and 11.6 points below the highest test accuracy each reached earlier in the run (60.0% and 59.8%, both at round 92); FedAvg's lies 4.5 points below its own peak. These peaks are chosen by looking at test accuracy, so they are not performance estimates and play no part in any result; they show only that the seed-1 deficit reflects late fluctuation rather than a run that never improved. With three seeds we cannot tell whether the adaptive methods are generally less stable at alpha 0.1. The protocol's last-five-round metric was fixed in advance, and we report it unchanged.
+
+At alpha 0.5 the pattern reverses: the adaptive curves fluctuate more than FedAvg's late in training (2.3–4.2 against 0.9–1.9 points per round) but stay above them.
+
+### The adaptive gain is not separable from the client learning rate
+
+Both adaptive winners use client learning rate 0.1, while FedAvg's winner uses 0.03. Their mean client-update norm over the last 20 rounds is correspondingly about twice FedAvg's (0.80–0.94 against 0.45–0.51; Table 5). The tuning grid gives a partial check, from one tuning seed: at client learning rate 0.03, FedAdam and FedYogi scored 54.5% and 55.2% against FedAvg's 53.3%, and FedAvg at client learning rate 0.1 (server rate 1.0) scored 52.7%. So the adaptive methods were ahead at equal client rate, but more than half of their tuned advantage (4.1–4.4 points) comes with the larger client step, which FedAvg did not benefit from. Our comparison is between independently tuned configurations, as the protocol intends; it does not isolate the server optimizer's effect.
+
+### Tuning sensitivity depends on the grids
+
+H2 and H4 summarize how much each method's validation score varies across its grid, and both outcomes depend on the grid chosen. FedAvg's large best-minus-median gap arises because only its server learning rate 1.0 works well: server rate 0.3 scored 37.3–39.9% and 3.0 scored 11.8–14.9% at every client rate, so six of its nine configurations lie far below the best, and a grid centred differently would give a different gap. For H4, FedAvg's server rate spans a factor of 10 (0.3–3.0), while tau spans a factor of 100 (0.0001–0.01), and the two parameters act differently. The finding that the adaptive methods were less sensitive to tau than FedAvg was to its server rate holds only for these grids, at one tuning seed. More generally, a fixed nine-configuration budget places the grid edges differently for each method; the follow-ups checked the selected edges, but their extra runs were unequal across methods (zero for FedAvg, one for FedProx, three each for FedAdam and FedYogi) and they do not change any primary result.
+
+### FedProx
+
+The FedProx winner uses the smallest grid value, mu = 0.001, and the follow-up at 0.0001 scored almost the same. With one local epoch (about 70 local steps for a client of average size), local models have limited room to move away from the global model, so the proximal term has little to correct. This is consistent with Li et al. (2021), who also found FedProx close to FedAvg when the best mu is small. We expect the comparison could differ with more local epochs or stronger systems heterogeneity, which we did not test.
+
+### Limitations
+
+- **Scope.** One dataset (CIFAR-10), one small GroupNorm CNN (141,034 parameters), 20 simulated clients with 10 sampled per round, one local epoch and 100 rounds. The simulation does not model networking, client dropout, stragglers or differing client hardware; the upload size (5,641,360 bytes per round) is an analytical count and is the same for all four methods.
+- **Alpha 1.0 omitted.** The compute profile dropped alpha 1.0, so H1 is only partially evaluated and we cannot say how the gaps change at milder skew.
+- **Tuning transfer.** All methods were tuned once at alpha 0.5, seed 100, for 50 rounds, and the winners were reused at alpha 0.1 and for 100 rounds. Settings tuned for alpha 0.1 or for a longer horizon could rank the methods differently.
+- **Seeds.** Each tuning configuration was run on one seed, and each final group on three. Group standard deviations at alpha 0.1 are large, and we report no p-values or confidence intervals.
+- **Unequal follow-up budget.** The validation-only follow-ups gave the adaptive methods more extra runs than FedAvg or FedProx; they are reported separately and do not affect the winners.
+- **Reproducibility.** All runs used PyTorch on an Apple M4 GPU (MPS). Seeds fix partitions, initialization, client sampling and data order, but bit-identical results on other hardware or software versions are not guaranteed. Run records flag uncommitted files because the sweep writes its outputs into untracked folders; provenance rests instead on the recorded commit and the source and runtime hashes in each run's configuration. Two follow-up runs have inflated wall-clock times because the computer slept; their accuracies are unaffected.
 
 ## Related work
 
