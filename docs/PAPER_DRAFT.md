@@ -34,7 +34,7 @@ When methods receive the same base hyperparameter-search budget, do adaptive ser
 
 ## Experimental setup
 
-We run a single-process PyTorch simulation on CIFAR-10. The official training split is divided into 45,000 client-training examples and a fixed class-balanced validation split of 5,000 examples. The 10,000-image official test split is reserved for final evaluation after configuration selection and target freezing.
+We run a single-process PyTorch simulation on CIFAR-10 (Krizhevsky, 2009). The official training split is divided into 45,000 client-training examples and a fixed class-balanced validation split of 5,000 examples. The 10,000-image official test split is reserved for final evaluation after configuration selection and target freezing.
 
 Training data are partitioned among 20 clients using per-class Dirichlet proportions. The selected compute profile B covers alpha values 0.1 and 0.5. Partitions are redrawn until each client has at least ten examples. Ten clients are sampled uniformly per round. The architecture is a five-convolution GroupNorm network with 141,034 parameters.
 
@@ -58,7 +58,7 @@ Every run records its configuration, seeds, commit, source/runtime hashes, devic
 
 ## Results
 
-Every number in this section comes from an exhibit in `results/step8/`, generated from the raw run CSVs by `analyze.py` and `hypotheses.py`. Tables 1–3 and Figures 1, 2 and 4 are byte-identical to the Step 7 outputs; Figure 3 adds the validation-only follow-ups. All results are descriptive: three reporting seeds per condition and one tuning seed, with no significance testing.
+Every number in this section comes from an exhibit in `results/step8/`, generated from the raw run CSVs by `analyze.py`, `hypotheses.py` and `diagnostics.py` (`make figures` regenerates all of them byte for byte). Tables 1–3 and Figures 1, 2 and 4 are byte-identical to the Step 7 outputs; Figure 3 adds the validation-only follow-ups. All results are descriptive: three reporting seeds per condition and one tuning seed, with no significance testing.
 
 ### Completion
 
@@ -163,7 +163,7 @@ H2 and H4 summarize how much each method's validation score varies across its gr
 
 ### FedProx
 
-The FedProx winner uses the smallest grid value, mu = 0.001, and the follow-up at 0.0001 scored almost the same. With one local epoch (about 70 local steps for a client of average size), local models have limited room to move away from the global model, so the proximal term has little to correct. This is consistent with Li et al. (2021), who also found FedProx close to FedAvg when the best mu is small. We expect the comparison could differ with more local epochs or stronger systems heterogeneity, which we did not test.
+The FedProx winner uses the smallest grid value, mu = 0.001, and the follow-up at 0.0001 scored almost the same. With one local epoch (about 70 local steps for a client of average size), local models have limited room to move away from the global model, so the proximal term has little to correct. This is consistent with Li et al. (2022), who also found FedProx close to FedAvg when the best mu is small. We expect the comparison could differ with more local epochs or stronger systems heterogeneity, which we did not test.
 
 ### Limitations
 
@@ -176,11 +176,11 @@ The FedProx winner uses the smallest grid value, mu = 0.001, and the follow-up a
 
 ## Related work
 
-**Federated averaging and label skew.** FedAvg trains a shared model by averaging locally updated client models each round (McMahan et al., 2017). Its accuracy falls as client label distributions diverge: Hsu et al. (2019) report this on CIFAR-10 across a range of Dirichlet concentrations, and Hsieh et al. (2020) find skewed labels cause large accuracy losses across several decentralized learning algorithms and models. FedProx adds a proximal term to each client objective to keep local updates near the round-start global model (Li et al., 2020). In a benchmark of label, feature and quantity skew, Li et al. (2021) find that no algorithm performs best in all settings and that FedProx usually converges at the same speed and to similar accuracy as FedAvg, because the best μ is small. Our FedProx winner also uses the smallest base-grid μ, and our FedProx and FedAvg runs are nearly identical.
+**Federated averaging and label skew.** FedAvg trains a shared model by averaging locally updated client models each round (McMahan et al., 2017). Its accuracy falls as client label distributions diverge: Hsu et al. (2019) report this on CIFAR-10 across a range of Dirichlet concentrations, and Hsieh et al. (2020) find skewed labels cause large accuracy losses across several decentralized learning algorithms and models. FedProx adds a proximal term to each client objective to keep local updates near the round-start global model (Li et al., 2020). In a benchmark of label, feature and quantity skew, Li et al. (2022) find that no algorithm performs best in all settings and that FedProx usually converges at the same speed and to similar accuracy as FedAvg, because the best μ is small. Our FedProx winner also uses the smallest base-grid μ, and our FedProx and FedAvg runs are nearly identical.
 
 **Adaptive server optimizers.** Reddi et al. (2021) treat the averaged client update as a pseudo-gradient for a server optimizer and introduce FedAdagrad, FedAdam and FedYogi; FedYogi uses the Yogi second-moment update of Zaheer et al. (2018). They motivate this by the difficulty of tuning FedAvg and report improvements from adaptive server optimizers. Hsu et al. (2019) propose server momentum (FedAvgM) as another server-side remedy for skewed data; our code implements FedAvgM, but it is outside the four-method comparison. We use the published FedAdam and FedYogi update rules (see Methods) rather than proposing a new optimizer; our question is how their advantage over FedAvg looks when every method receives the same tuning budget.
 
-**Synthetic label skew.** Hsu et al. (2019) draw each client's class distribution as q ~ Dir(αp) with a uniform prior p and give every client the same number of examples (100 clients of 500 CIFAR-10 images). They note that Yurochkin et al. (2019) used a Dirichlet distribution with concentration 0.5 for the same purpose. Li et al. (2021) instead draw, for each class k, proportions p_k ~ Dir_N(β) over the N parties and give party j a p_{k,j} share of that class, with β = 0.5 as their default. We use this per-class scheme, so client dataset sizes differ, with 20 clients and α ∈ {0.1, 0.5}.
+**Synthetic label skew.** Hsu et al. (2019) draw each client's class distribution as q ~ Dir(αp) with a uniform prior p and give every client the same number of examples (100 clients of 500 CIFAR-10 images). They note that Yurochkin et al. (2019) used a Dirichlet distribution with concentration 0.5 for the same purpose. Li et al. (2022) instead draw, for each class k, proportions p_k ~ Dir_N(β) over the N parties and give party j a p_{k,j} share of that class, with β = 0.5 as their default. We use this per-class scheme, so client dataset sizes differ, with 20 clients and α ∈ {0.1, 0.5}.
 
 **Normalization.** Batch normalization depends on batch statistics. Group normalization computes its statistics within groups of channels of each example, so its behavior does not depend on batch size (Wu and He, 2018). Hsieh et al. (2020) find that batch normalization is particularly affected by skewed labels in decentralized learning and that group normalization recovers much of the lost accuracy. Our model therefore uses group normalization and has no running batch statistics to aggregate.
 
@@ -192,7 +192,7 @@ The FedProx winner uses the smallest grid value, mu = 0.001, and the follow-up a
 - Hsieh, K., Phanishayee, A., Mutlu, O., and Gibbons, P. B. The Non-IID Data Quagmire of Decentralized Machine Learning. In *Proceedings of the 37th International Conference on Machine Learning (ICML)*, PMLR 119:4387–4398, 2020.
 - Hsu, T.-M. H., Qi, H., and Brown, M. Measuring the Effects of Non-Identical Data Distribution for Federated Visual Classification. arXiv:1909.06335, 2019. (NeurIPS 2019 Workshop on Federated Learning.)
 - Krizhevsky, A. Learning Multiple Layers of Features from Tiny Images. Technical report, University of Toronto, 2009.
-- Li, Q., Diao, Y., Chen, Q., and He, B. Federated Learning on Non-IID Data Silos: An Experimental Study. arXiv:2102.02079, 2021. (The authors' repository lists IEEE ICDE 2022; confirm the proceedings entry before citing that venue.)
+- Li, Q., Diao, Y., Chen, Q., and He, B. Federated Learning on Non-IID Data Silos: An Experimental Study. In *Proceedings of the IEEE International Conference on Data Engineering (ICDE)*, pp. 965–978, 2022. doi:10.1109/ICDE53745.2022.00077. (Also arXiv:2102.02079.)
 - Li, T., Sahu, A. K., Zaheer, M., Sanjabi, M., Talwalkar, A., and Smith, V. Federated Optimization in Heterogeneous Networks. In *Proceedings of Machine Learning and Systems (MLSys)*, vol. 2, pp. 429–450, 2020.
 - McMahan, H. B., Moore, E., Ramage, D., Hampson, S., and Agüera y Arcas, B. Communication-Efficient Learning of Deep Networks from Decentralized Data. In *Proceedings of the 20th International Conference on Artificial Intelligence and Statistics (AISTATS)*, PMLR 54:1273–1282, 2017.
 - Reddi, S. J., Charles, Z., Zaheer, M., Garrett, Z., Rush, K., Konečný, J., Kumar, S., and McMahan, H. B. Adaptive Federated Optimization. In *International Conference on Learning Representations (ICLR)*, 2021.
