@@ -19,7 +19,7 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | --- | --- | --- |
 | Source and plan review | Complete | `REVIEW_FINDINGS.md` |
 | Existing synthetic tests | Passed with protocol regressions | 38 passed; JUnit 16.562 s; `results/step3/tests.xml` |
-| GitHub and initial commit | Complete | Private GitHub repository (`origin`); initial commit `608bedc`, branch `main` |
+| GitHub and initial commit | Complete | Private repository: https://github.com/TirthVora-257/flaas; initial commit `608bedc`, branch `main` |
 | Clean environment and lockfile | Complete | `.venv`, `requirements-lock.txt`; Python 3.14.7, Apple M4, MPS available |
 | Protocol corrections | Complete | Protocol 1.0, source commit `e879335`, 38 passing tests; profile choice was pending step 4 at the time (resolved: profile B). PROTOCOL.md still carries that pending sentence because it is fingerprinted; see the step 12 note |
 | Measured pilot and profile | Complete | Apple M4 MPS, profile B, evaluation batch 500. [Measured evidence](results/step4/README.md). |
@@ -173,8 +173,8 @@ Out-of-date status text was corrected without rewriting the chronology: earlier 
 At the user's request:
 
 - `results/step7/FLaaS lab notebook - Step 7 complete.docx` was removed from the repository. The local copy is kept, and `.gitignore` now excludes `results/step7/*.docx`.
-- Personal names were removed from tracked files. The GitHub URL, which contains the account name, is now described as `origin` in CLAUDE.md, EXPERIMENT_LOG.md and NOTES.md. In `results/step3/tests.xml` the hostname was replaced with `redacted-host`, so its recorded SHA-256 in `artifact-sha256.json` no longer matches; this is noted in `results/step3/README.md`.
-- Local `/Users/...` paths are kept, by the user's choice.
+- In `results/step3/tests.xml` the hostname was replaced with `redacted-host`, so its recorded SHA-256 in `artifact-sha256.json` no longer matches; this is noted in `results/step3/README.md`.
+- The GitHub URL and local `/Users/...` paths are kept, by the user's choice. (A first pass also replaced the GitHub URL; the user asked to restore it, which was done the same day.)
 - The untracked `AGENTS.md` was deleted.
 - Not changed: earlier commits still contain the .docx and the URLs, and commit author metadata records the Git user name. Removing them would need a history rewrite and force-push, which has not been done.
 
@@ -210,7 +210,7 @@ To activate this environment in a new Terminal session, use `source .venv/bin/ac
 - Added ignore rules for pytest/plot caches, local environment files and model checkpoints; verified data, scratch and virtual environments are excluded.
 - Added the current project status and documentation links to README; corrected timing and sweep restart descriptions. Scientific Python code was unchanged.
 - Reviewed the staged file list and whitespace checks. Initial commit `608bedc` contains 13 source/documentation files.
-- Created the private GitHub repository (`origin`) and pushed `main`; local `main` tracks `origin/main`. [URL removed 14 Dec 2026 to keep personal names out of tracked files.]
+- Created the private repository https://github.com/TirthVora-257/flaas and pushed `main`; local `main` tracks `origin/main`.
 - The review-time status above is historical. Repository setup is now complete; the clean environment, lockfile, protocol corrections and CIFAR-10 runs remain pending. [Snapshot from 12 December; all of these were completed by 14 December, see the milestone table.]
 
 Copy this block for each session; use explicit IST timestamps.
@@ -339,20 +339,26 @@ Each entry was checked against the source named in the second column. "Full text
 
 | Reference | Verified from | Content used, with location | Difference from our protocol |
 | --- | --- | --- | --- |
-| McMahan et al., AISTATS 2017, PMLR 54:1273–1282 | PMLR listing; arXiv:1602.05629 | FedAvg: iterative model averaging of locally trained models | Their client weighting and local epochs vary; we use one local epoch and sample-count weighting |
+| McMahan et al., AISTATS 2017, PMLR 54:1273–1282 | Full text (PMLR PDF), step 14 recheck | FedAvg = local SGD plus server model averaging (§1–2); rounds to reach a target accuracy is their communication measure (Tables 1–2) | Server learning rate η is attributed to Reddi et al., who show FedAvg is η = 1 |
 | Li, T. et al., MLSys 2020, pp. 429–450 | Full text, arXiv:1812.06127v5 | Eq. 2 (p. 4): h_k(w; w^t) = F_k(w) + (μ/2)‖w − w^t‖²; Algorithm 2 (p. 4); FedAvg is the special case μ = 0, SGD local solver, constant local work (§3, p. 5); μ chosen from {0.001, 0.01, 0.1, 1} (p. 10) | Our μ grid is {0.001, 0.01, 0.1} plus a 0.0001 follow-up; server step fixed at 1 |
 | Reddi et al., ICLR 2021 | Full text, arXiv:2003.00295v5 | Algorithm 2 (p. 4): v_{−1} ≥ τ², m_t, FedAdam/FedYogi v_t updates, x_{t+1} = x_t + η m_t/(√v_t + τ), no bias correction; τ controls degree of adaptivity, smaller is more adaptive (§3, p. 4); Algorithm 5 uses example-count weighting and E local epochs (App., p. 22); β1 = 0.9, β2 = 0.99 in experiments (p. 7, p. 22) | We use v_{−1} = τ², sample-count weighting (their Algorithm 5), one local epoch, nine-config grid; matches `fl_core.ServerOpt` |
-| Zaheer et al., NeurIPS 2018, pp. 9793–9803 | NeurIPS proceedings listing | Yogi optimizer; FedYogi's v_t rule as restated in Reddi et al. Algorithm 2 | Used only through Reddi et al.'s federated form |
+| Zaheer et al., NeurIPS 2018, pp. 9793–9803 | Full text (NeurIPS PDF), step 14 recheck | Algorithm 2 (Yogi): v_t = v_{t−1} − (1 − β2) sign(v_{t−1} − g_t²) g_t², matching our FedYogi rule | Used through Reddi et al.'s federated form |
 | Hsu, Qi, Brown, arXiv:1909.06335 (NeurIPS 2019 FL workshop per Google Research) | Full text | §3 (p. 2): per-client q ~ Dir(αp), uniform prior, 100 clients × 500 CIFAR-10 images; cites Yurochkin et al. using Dirichlet concentration 0.5 (p. 2); FedAvgM server momentum (§4.2, p. 4) | We split each class across clients instead, so client sizes differ; FedAvgM implemented but excluded |
 | Li, Q. et al., ICDE 2022, pp. 965–978 (arXiv:2102.02079; venue confirmed via dblp conf/icde/LiDCH22, step 13) | arXiv HTML v4 (§IV-B, §V-A, §V-B); GitHub README for venue | Label skew: p_k ~ Dir_N(β) per class, party j receives p_{k,j} of class k (§IV-B); β = 0.5 default; no algorithm best in all settings (§V-A); FedProx ≈ FedAvg because best μ is small (§V-B) | Same per-class scheme; we use 20 clients and α ∈ {0.1, 0.5}. ICDE venue not confirmed from proceedings |
-| Yurochkin et al., ICML 2019, PMLR 97:7252–7261 | PMLR listing | Cited (via Hsu et al.) as an early use of Dirichlet concentration 0.5 for non-identical federated data | Not read in full; cite only for that point |
-| Hsieh et al., ICML 2020, PMLR 119:4387–4398 | PMLR listing and arXiv abstract | Label skew causes large accuracy loss; batch normalization particularly affected; group normalization recovers much of it | Motivates GroupNorm; not read in full |
-| Wu and He, ECCV 2018, pp. 3–19 | CVF open-access listing and abstract | GroupNorm statistics independent of batch size | Width-32 CNN with GroupNorm |
-| Choi et al., arXiv:1910.05446 | arXiv listing and abstract | Optimizer rankings depend on the hyperparameter search space/tuning protocol | Centralized training; we adapt the concern to server optimizers |
-| Sivaprasad et al., ICML 2020, PMLR 119:9036–9045 | PMLR listing and abstract | Benchmarks should account for tuning cost and difficulty | Centralized training; motivates equal nine-config budget and Table 3 |
-| Krizhevsky, 2009, University of Toronto technical report | Author's PDF listing | CIFAR-10 source | Validation split carved from the training set |
+| Yurochkin et al., ICML 2019, PMLR 97:7252–7261 | Full text (PMLR PDF), step 14 recheck | Per-class partition p_k ~ Dir_J(0.5), client j gets a p_{k,j} share of class k (experiments section); Li, Q. et al. name this as the scheme's first use ([78]) | Our partition uses the same per-class scheme with α ∈ {0.1, 0.5} and 20 clients; the draft now credits Yurochkin et al. |
+| Hsieh et al., ICML 2020, PMLR 119:4387–4398 | Full text (PMLR PDF), step 14 recheck | Three decentralized algorithms suffer major quality loss on skewed labels across applications, models and datasets (§1 findings); BatchNorm models particularly vulnerable; GroupNorm recovers much of the loss (abstract, §1, §5) | Motivates GroupNorm |
+| Wu and He, ECCV 2018, pp. 3–19 | Full text (CVF PDF), step 14 recheck | GN divides channels into groups and normalizes within each group; computation independent of batch size (abstract, §1) | Width-32 CNN with GroupNorm |
+| Choi et al., arXiv:1910.05446 | Full text (arXiv PDF), step 14 recheck | Optimizer comparisons are sensitive to the tuning protocol; the search space may be the most important factor in published rankings (abstract, §1) | Centralized training; we adapt the concern to server optimizers |
+| Sivaprasad et al., ICML 2020, PMLR 119:9036–9045 | Full text (PMLR PDF), step 14 recheck | A fair assessment of optimizers must account for the cost of hyperparameter tuning (abstract, §1) | Centralized training; motivates equal nine-config budget and Table 3 |
+| Krizhevsky, 2009, University of Toronto technical report | Full text (author's PDF), step 14 recheck | CIFAR-10: 6,000 examples for each of 10 classes | Validation split carved from the training set |
+| Ioffe and Szegedy, ICML 2015, PMLR 37:448–456 | PMLR listing and abstract | Batch normalization normalizes layer inputs with each training minibatch's statistics | Cited only for that definition; our model uses GroupNorm |
+| Karimireddy et al., ICML 2020, PMLR 119:5132–5143 | PMLR listing and abstract | Heterogeneity causes client drift in local updates; SCAFFOLD corrects it with control variates | Context only; SCAFFOLD is not in our comparison |
+| Kingma and Ba, ICLR 2015, arXiv:1412.6980 | arXiv listing (comments: published at ICLR 2015) | Adam optimizer, the centralized basis of FedAdam | Used through Reddi et al.'s federated form |
+| Paszke et al., NeurIPS 2019 (vol. 32) | NeurIPS proceedings listing | PyTorch library | Software citation |
 
 Still to confirm before submission: the full text of the papers cited only from abstracts (Hsieh et al., Choi et al., Sivaprasad et al.) for any claim beyond their abstracts. [Step 13: the ICDE 2022 entry for Li, Q. et al. is confirmed by dblp (conf/icde/LiDCH22), pp. 965–978, doi:10.1109/ICDE53745.2022.00077; the draft now cites it as Li et al. (2022). Section numbers in the notes above refer to arXiv v4.]
+
+Step 14 citation recheck (14 December 2026 IST): every claim attributed to a cited paper was rechecked against its full text (McMahan, Li T., Reddi, Zaheer, Hsu, Li Q., Yurochkin, Hsieh, Wu and He, Choi, Sivaprasad, Krizhevsky). Corrections: the per-class Dirichlet partition is now credited to Yurochkin et al. (2019) rather than only Li, Q. et al.; Li, Q. et al.'s β = 0.5 is described as the value of their main label-skew experiments, not a stated default; the FedAvg server learning rate is attributed to Reddi et al. (who show FedAvg is η = 1). Added missing citations: Kingma and Ba (Adam), Ioffe and Szegedy (batch normalization), Karimireddy et al. (SCAFFOLD, client drift), Paszke et al. (PyTorch); McMahan et al. is now also cited for the rounds-to-target measure, and Reddi et al. for selecting hyperparameters by training loss. No abstract-only claims remain for the four papers previously flagged; the four newly added papers are cited only for statements in their abstracts or definitions.
 
 ## Literature-note template
 

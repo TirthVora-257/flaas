@@ -4,7 +4,7 @@ Last checked: 14 December 2026 (IST), after step 12. Read this file first when r
 
 ## Project identity and boundaries
 
-- Repository root: `implementation_part2/` (this directory). Git branch: `main`. Remote: the private GitHub repository configured as `origin` (see `git remote -v`).
+- Repository root: `implementation_part2/` (this directory). Git branch: `main`. Remote: `https://github.com/TirthVora-257/flaas.git` (private repository at setup; the owner is fine with this URL appearing even if the repository becomes public).
 - `implementation_part1/` is an older local pilot and is outside this repository. Do not add it to Git or use its results as evidence for the current study.
 - Study: single-process PyTorch simulation comparing FedAvg, FedProx, FedAdam and FedYogi on CIFAR-10 under Dirichlet label skew. This is not a deployed FLaaS service and does not introduce a new optimizer.
 - Primary authority for methodology is `docs/PROTOCOL.md`. Frozen inputs are `best_configs_primary.json`, `targets.json`, the source, and the dependency lock. Do not silently change them or mix follow-up results into primary winner selection.
@@ -102,7 +102,7 @@ Use a mirror/archive file only if its recorded MD5 is exactly `c58f30108f718f927
 
 ## Remaining research work (ordered)
 
-1. **Step 13 (done 14 Dec): final review.** Numbers, citations, exhibits and a fresh-clone reproduction checked (see EXPERIMENT_LOG step 13). Decisions resolved on 14 Dec: the notebook .docx was removed from the repo and ignored, personal names were removed from tracked files (local `/Users/...` paths kept by the user's choice), and `AGENTS.md` was deleted; the conference target is still to be chosen. Do not stage personal names, emails, hostnames or the notebook .docx; Hsieh, Choi and Sivaprasad are cited for abstract-level claims only. Optional: `RESULTS.md`, a tagged snapshot.
+1. **Step 13 (done 14 Dec): final review.** Numbers, citations, exhibits and a fresh-clone reproduction checked (see EXPERIMENT_LOG step 13). Decisions resolved on 14 Dec: the notebook .docx was removed from the repo and ignored, the machine hostname was redacted from `results/step3/tests.xml` (the GitHub URL and local `/Users/...` paths are kept by the user's choice), and `AGENTS.md` was deleted; the conference target is still to be chosen. Do not stage emails, hostnames or the notebook .docx; all citation claims were rechecked against full texts on 14 Dec (see the EXPERIMENT_LOG literature notes); 16 references. Optional: `RESULTS.md`, a tagged snapshot.
 2. **Conference write-up.** After step 13, convert the draft to the venue's required template (the notebook lists an ICLR 2027 workshop, then TMLR; confirm with the user and check the current call for papers, page limits and anonymity rules). Merge the Research question/Setup sections into the Introduction/Methods as the template requires.
 3. Keep local docs and the Google lab notebook synchronized after each milestone.
 
