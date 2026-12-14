@@ -294,6 +294,27 @@ Populate only when actual results exist. Synthetic checks must not be presented 
 | Analytical upload per round is 5,641,360 bytes (141,034 FP32 parameters × 4 bytes × 10 clients). | `config.json` (`n_params`) | None (analytical) | Parameter count × 4 bytes × selected clients | Excludes downloads and networking overhead; no network simulated |
 | The 24 final runs recorded 11.46 aggregate job-hours on an Apple M4 (MPS). | `runs/primary_v1/*/status.json` (`wall_total_s`) | None | Sum of per-run wall time | Aggregate process time, not calendar time; includes test evaluation; hardware-specific |
 
+## Literature notes (step 11, 14 December 2026 IST)
+
+Each entry was checked against the source named in the second column. "Full text" means the PDF text was extracted locally (macOS PDFKit) and the quoted passage read; "listing" means the bibliographic record only. Page numbers refer to the arXiv PDF.
+
+| Reference | Verified from | Content used, with location | Difference from our protocol |
+| --- | --- | --- | --- |
+| McMahan et al., AISTATS 2017, PMLR 54:1273–1282 | PMLR listing; arXiv:1602.05629 | FedAvg: iterative model averaging of locally trained models | Their client weighting and local epochs vary; we use one local epoch and sample-count weighting |
+| Li, T. et al., MLSys 2020, pp. 429–450 | Full text, arXiv:1812.06127v5 | Eq. 2 (p. 4): h_k(w; w^t) = F_k(w) + (μ/2)‖w − w^t‖²; Algorithm 2 (p. 4); FedAvg is the special case μ = 0, SGD local solver, constant local work (§3, p. 5); μ chosen from {0.001, 0.01, 0.1, 1} (p. 10) | Our μ grid is {0.001, 0.01, 0.1} plus a 0.0001 follow-up; server step fixed at 1 |
+| Reddi et al., ICLR 2021 | Full text, arXiv:2003.00295v5 | Algorithm 2 (p. 4): v_{−1} ≥ τ², m_t, FedAdam/FedYogi v_t updates, x_{t+1} = x_t + η m_t/(√v_t + τ), no bias correction; τ controls degree of adaptivity, smaller is more adaptive (§3, p. 4); Algorithm 5 uses example-count weighting and E local epochs (App., p. 22); β1 = 0.9, β2 = 0.99 in experiments (p. 7, p. 22) | We use v_{−1} = τ², sample-count weighting (their Algorithm 5), one local epoch, nine-config grid; matches `fl_core.ServerOpt` |
+| Zaheer et al., NeurIPS 2018, pp. 9793–9803 | NeurIPS proceedings listing | Yogi optimizer; FedYogi's v_t rule as restated in Reddi et al. Algorithm 2 | Used only through Reddi et al.'s federated form |
+| Hsu, Qi, Brown, arXiv:1909.06335 (NeurIPS 2019 FL workshop per Google Research) | Full text | §3 (p. 2): per-client q ~ Dir(αp), uniform prior, 100 clients × 500 CIFAR-10 images; cites Yurochkin et al. using Dirichlet concentration 0.5 (p. 2); FedAvgM server momentum (§4.2, p. 4) | We split each class across clients instead, so client sizes differ; FedAvgM implemented but excluded |
+| Li, Q. et al., arXiv:2102.02079 (repository lists ICDE 2022) | arXiv HTML v4 (§IV-B, §V-A, §V-B); GitHub README for venue | Label skew: p_k ~ Dir_N(β) per class, party j receives p_{k,j} of class k (§IV-B); β = 0.5 default; no algorithm best in all settings (§V-A); FedProx ≈ FedAvg because best μ is small (§V-B) | Same per-class scheme; we use 20 clients and α ∈ {0.1, 0.5}. ICDE venue not confirmed from proceedings |
+| Yurochkin et al., ICML 2019, PMLR 97:7252–7261 | PMLR listing | Cited (via Hsu et al.) as an early use of Dirichlet concentration 0.5 for non-identical federated data | Not read in full; cite only for that point |
+| Hsieh et al., ICML 2020, PMLR 119:4387–4398 | PMLR listing and arXiv abstract | Label skew causes large accuracy loss; batch normalization particularly affected; group normalization recovers much of it | Motivates GroupNorm; not read in full |
+| Wu and He, ECCV 2018, pp. 3–19 | CVF open-access listing and abstract | GroupNorm statistics independent of batch size | Width-32 CNN with GroupNorm |
+| Choi et al., arXiv:1910.05446 | arXiv listing and abstract | Optimizer rankings depend on the hyperparameter search space/tuning protocol | Centralized training; we adapt the concern to server optimizers |
+| Sivaprasad et al., ICML 2020, PMLR 119:9036–9045 | PMLR listing and abstract | Benchmarks should account for tuning cost and difficulty | Centralized training; motivates equal nine-config budget and Table 3 |
+| Krizhevsky, 2009, University of Toronto technical report | Author's PDF listing | CIFAR-10 source | Validation split carved from the training set |
+
+Still to confirm before submission: the ICDE 2022 proceedings entry for Li, Q. et al., and the full text of the papers cited only from abstracts (Hsieh et al., Choi et al., Sivaprasad et al.) for any claim beyond their abstracts.
+
 ## Literature-note template
 
 ```text
