@@ -27,8 +27,8 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Winners and targets frozen | Complete | `best_configs_primary.json` and `targets.json` |
 | Final runs | Complete | 24/24 complete, 100 rounds each; 2 interrupted attempts preserved under `runs/primary_v1/_interrupted/`; outputs in `results/step7/` |
 | Sensitivity checks | Complete | 7/7 validation-only follow-ups complete in `tuning/followups_v1/`; no divergence; outputs in `results/step8/`; primary winners unchanged |
-| Audited tables and figures | Complete; registers filled | `results/step8/` (tables 1–4, figures 1–4); `hypotheses.py` recomputes H1–H4 from raw CSVs |
-| Results summary and paper draft | Results inserted | `docs/PAPER_DRAFT.md`; audit, Related Work, Discussion, Introduction and Abstract remain |
+| Audited tables and figures | Complete; registers filled | `results/step8/` (tables 1–5, figures 1–4); `hypotheses.py` recomputes H1–H4 and `diagnostics.py` writes Table 5 from raw CSVs |
+| Results summary and paper draft | All sections drafted | `docs/PAPER_DRAFT.md`: Abstract, Introduction, Setup, Methods, Results (Tables 1–5), Discussion and limitations, Related Work, References; final citation/number pass and conference-template conversion remain |
 
 ## Step 3 completion - 12 December 2026, verification started 17:53 IST
 
