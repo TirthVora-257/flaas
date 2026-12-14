@@ -60,6 +60,8 @@ python analyze.py all --followups tuning/followups_v1 --out results/step8
 python hypotheses.py --followups tuning/followups_v1 --out results/step8
 ```
 
+`python diagnostics.py --out results/step8` writes descriptive late-training diagnostics (`table5_diagnostics.*`) from the final-run CSVs; it is post hoc and never feeds selection.
+
 `hypotheses.py` recomputes the H1–H4 decision rules of `docs/PROTOCOL.md` from the raw run CSVs and writes `table4_hypotheses.{md,csv}` plus `table4_hypotheses_detail.json`.
 
 Follow-ups use validation only and do not replace primary winners. Their unequal extra budgets are disclosed. Table 3 always describes the base grid; the sensitivity figure may include follow-ups. Do not merge their output directories into the base grid.

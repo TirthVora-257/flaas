@@ -72,6 +72,7 @@ Use a mirror/archive file only if its recorded MD5 is exactly `c58f30108f718f927
 | `sweep.py` | `tune`, `pick-best`, `extend`, `tau`, `final`; manifests, run identity and safe resume behavior |
 | `analyze.py` | Validation-derived target selection/freezing and paper tables/figures from run CSVs |
 | `hypotheses.py` | H1–H4 verdicts from raw run CSVs under the PROTOCOL.md rules; writes `results/step8/table4_hypotheses.*`; tested in `tests/test_hypotheses.py` |
+| `diagnostics.py` | Post hoc descriptive late-training diagnostics (round-to-round volatility, oracle test peak, client-update norms) from final-run CSVs; writes `results/step8/table5_diagnostics*`; never a selection input |
 | `tests/` | Synthetic/core and protocol regression suite |
 | `docs/PROTOCOL.md` | Frozen protocol and H1–H4 criteria; definitive methods reference |
 | `docs/PAPER_DRAFT.md` | Working paper text; empirical Results inserted, but audit/citations and final writing remain |
