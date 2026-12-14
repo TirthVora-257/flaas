@@ -1,6 +1,6 @@
 # FLaaS research project handoff and working instructions
 
-Last checked: 14 December 2026 (IST). Read this file first when resuming the research work. It records the current state; older progress logs and early execution plans below may contain historical statuses that are no longer current.
+Last checked: 14 December 2026 (IST), after step 12. Read this file first when resuming the research work. It records the current state; older progress logs and early execution plans below may contain historical statuses that are no longer current.
 
 ## Project identity and boundaries
 
@@ -13,7 +13,7 @@ Last checked: 14 December 2026 (IST). Read this file first when resuming the res
 
 ## Current verified state
 
-Steps 1–7 of the primary study are complete:
+Steps 1–12 are complete (steps 1–7 below; 8–12 summarized after the results tables):
 
 1. Repository set up on `main`; private GitHub remote configured.
 2. Clean `.venv` created with Python 3.14.7. Recorded environment: macOS 27.2.1, arm64, Mac16,12 / Apple M4, 16 GiB; PyTorch MPS available, CUDA unavailable. Lockfile: `requirements-lock.txt`.
@@ -47,7 +47,15 @@ Each seed's final accuracy is its mean over rounds 96–100; the table reports m
 
 At α = 0.1 the medians for targets 35%, 40%, 45% are FedAvg 23, 38, 52 rounds; FedProx 23, 38, 52; FedAdam 17, 23, 36; FedYogi 17, 23, 36. At α = 0.5 they are FedAvg 13, 18, 28; FedProx 13, 18, 28; FedAdam 14, 20, 28; FedYogi 14, 20, 28. See generated tables for all denominators and seed values.
 
-These are descriptive comparisons with only three seeds. Do not report statistical significance or claim generality beyond this dataset/model/protocol. α = 1.0 was excluded by profile B, so H1 is only partially evaluated. A separate sensitivity study is not complete: `results/step7/fig3_hyperparameter_sensitivity.png` was generated without follow-up data and produced a no-legend warning.
+These are descriptive comparisons with only three seeds. Do not report statistical significance or claim generality beyond this dataset/model/protocol. α = 1.0 was excluded by profile B, so H1 is only partially evaluated. `results/step7/fig3_hyperparameter_sensitivity.png` predates the follow-ups (blank τ panel); use `results/step8/` for the paper.
+
+### Steps 8–12 (completed 14 December 2026)
+
+8. Sensitivity follow-ups: 7/7 validation-only runs in `tuning/followups_v1/`, 50 rounds, no divergence. No setting beyond a grid edge beat a winner (FedProx μ 0.0001: 53.232%; FedAdam/FedYogi client LR 0.316: 50.516%/50.544%; τ 0.0001/0.01: FedAdam 50.788%/44.868%, FedYogi 50.360%/44.356%). Winners unchanged. Two FedYogi wall times are inflated by laptop sleep; accuracies unaffected.
+9. Hypotheses (`hypotheses.py` → `results/step8/table4_hypotheses.*`): H1 partially evaluated (α 1.0 not run; at α 0.1 adaptive medians 17/23/36 vs FedAvg 23/38/52); H2 met (G 13.548 > A 4.404); H3 met (descriptive overlap at both α); H4 not supported (τ ranges 12.876/13.092 vs FedAvg server-LR range 39.740).
+10. Run register (69 attempts) and claim-to-evidence register filled in `EXPERIMENT_LOG.md`.
+11. `docs/PAPER_DRAFT.md` has every section: Abstract, Introduction, Setup, Methods (equations checked against Li et al. 2020 and Reddi et al. 2021), Results (Tables 1–5), Discussion and limitations, Related Work, 12 References. `diagnostics.py` writes post hoc Table 5 (late volatility, oracle test peak, client-update norms; never a selection input).
+12. Stale status text reconciled in README, START_AND_RUN.md and EXPERIMENT_LOG.md (bracketed notes, chronology kept). `make figures` now regenerates `results/step8/` and reproduced all 13 committed table files byte for byte. `docs/PROTOCOL.md` line 29 (profile pending) is intentionally left unedited; the correction is in README and EXPERIMENT_LOG.
 
 ## Scientific protocol that must be preserved
 
@@ -75,11 +83,11 @@ Use a mirror/archive file only if its recorded MD5 is exactly `c58f30108f718f927
 | `diagnostics.py` | Post hoc descriptive late-training diagnostics (round-to-round volatility, oracle test peak, client-update norms) from final-run CSVs; writes `results/step8/table5_diagnostics*`; never a selection input |
 | `tests/` | Synthetic/core and protocol regression suite |
 | `docs/PROTOCOL.md` | Frozen protocol and H1–H4 criteria; definitive methods reference |
-| `docs/PAPER_DRAFT.md` | Working paper text; empirical Results inserted, but audit/citations and final writing remain |
-| `README.md` | Repository overview and command map; some descriptive/status text is stale and needs reconciliation |
-| `START_AND_RUN.md` | Historical execution guide; its opening/status and early checklist are stale. Use this file plus current protocol/README status, not its old pending-step claims |
-| `NOTES.md` | Append-only dated decisions; includes completed steps 1–7 |
-| `EXPERIMENT_LOG.md` | Detailed chronological evidence; early status table/template lines are historical and currently stale |
+| `docs/PAPER_DRAFT.md` | Paper draft with all sections; final citation/number pass and conference-template conversion remain |
+| `README.md` | Repository overview, current status and command map |
+| `START_AND_RUN.md` | Historical execution guide, marked as such at the top; use README/EXPERIMENT_LOG/this file for current state |
+| `NOTES.md` | Append-only dated decisions for steps 1–12 |
+| `EXPERIMENT_LOG.md` | Detailed chronological evidence, milestone table, run and claim registers, literature notes; older entries carry bracketed resolution notes |
 | `REVIEW_FINDINGS.md` | Historical initial review, followed by resolution notes; do not treat the pre-fix assessment as present-day status |
 | `tuning/base_v1/` | 36 validation-only primary tuning jobs and manifest |
 | `best_configs_primary.json` | Frozen primary winners, provenance and tuning metadata |
@@ -87,46 +95,18 @@ Use a mirror/archive file only if its recorded MD5 is exactly `c58f30108f718f927
 | `runs/primary_v1/` | Final 24-job manifest and run artifacts; `_interrupted/` preserves prior partial attempts |
 | `results/step3/` | Synthetic verification, benchmarks, screenshots; never use as CIFAR-10 result evidence |
 | `results/step4/` | Real-data validation pilot, compute-profile decision and screenshots |
-| `results/step7/` | Final tables/figures and updated uploaded notebook copy |
+| `results/step7/` | Original Step 7 tables/figures and the uploaded notebook copy |
+| `tuning/followups_v1/` | 7 validation-only sensitivity follow-ups and manifest |
+| `results/step8/` | Paper exhibits: Tables 1–5, Figures 1–4, hypothesis detail JSON; regenerate with `make figures` |
+| `Makefile` | `make test`; `make figures [OUT=dir]` runs analyze.py all (with follow-ups), hypotheses.py and diagnostics.py |
 
 ## Remaining research work (ordered)
 
-### 1. Step 8: separate validation-only sensitivity follow-up
+1. **Step 13: final review and publish.** Final pass over every number and citation in `docs/PAPER_DRAFT.md` against `results/step8/` and the literature table in EXPERIMENT_LOG.md (open items: NIID-Bench ICDE 2022 venue is unconfirmed; Hsieh, Choi and Sivaprasad are cited for abstract-level claims). Review `git status`, `.gitignore`, file sizes and contents; `AGENTS.md` is an untracked user copy of this file and is not committed unless the user asks. Decide with the user whether `results/step7/FLaaS lab notebook - Step 7 complete.docx` (personal notebook text) stays in the repo before any public release. Optional: a short `RESULTS.md`; tag a reviewed snapshot.
+2. **Conference write-up.** After step 13, convert the draft to the venue's required template (the notebook lists an ICLR 2027 workshop, then TMLR; confirm with the user and check the current call for papers, page limits and anonymity rules). Merge the Research question/Setup sections into the Introduction/Methods as the template requires.
+3. Keep local docs and the Google lab notebook synchronized after each milestone.
 
-Current winners imply seven follow-up jobs, each 50 rounds: one FedProx μ extension to 0.0001; one client-LR edge extension each for FedAdam and FedYogi (0.316); and two τ checks (0.0001, 0.01) for each adaptive method. FedAvg has no selected base-grid edge to extend. Confirm the dry-run job list before launching. Keep one root, `tuning/followups_v1/`, separate from `tuning/base_v1/` and `runs/primary_v1/`.
-
-From the repository root, using the validated environment:
-
-```bash
-source .venv/bin/activate
-python sweep.py extend --device mps --eval_batch_size 500 --followup_root tuning/followups_v1 --dry_run
-python sweep.py extend --device mps --eval_batch_size 500 --followup_root tuning/followups_v1
-python sweep.py tau --device mps --eval_batch_size 500 --followup_root tuning/followups_v1 --dry_run
-python sweep.py tau --device mps --eval_batch_size 500 --followup_root tuning/followups_v1
-MPLCONFIGDIR=scratch/mpl python analyze.py all --followups tuning/followups_v1 --out results/step8
-```
-
-Follow-ups must stay validation-only; do not open/evaluate the test split in them. Do not run concurrent writers to the same output root. If an attempt is interrupted, preserve it and resume only with `--restart-incomplete` on the same compatible command. A changed protocol/source/runtime/device requires a new versioned root and documented decision.
-
-### 2. Audit the hypothesis verdicts
-
-- **H1:** partial/inconclusive because α = 1.0 was not run. At α = 0.1, adaptive methods have lower medians than FedAvg for all three targets; do not state the full H1 criterion as established without the α = 1.0 comparison.
-- **H2:** primary tuning data satisfy the operational rule on the current data: `G = 13.548` percentage points and `A = 4.404` points, so `G > max(0,A)`. Recalculate from raw tuning CSVs when creating the final audited hypothesis table and report completion counts; describe it as tuning spread, not causality.
-- **H3:** the criterion is met descriptively at α = 0.1 and α = 0.5: each FedProx mean final accuracy lies inside the FedAvg seed min–max interval; all six runs per condition are complete. Verify/recompute from raw run CSVs for the final paper table; do not call this statistical equivalence.
-- **H4:** pending until the sensitivity follow-ups complete. Compare each adaptive method's three τ validation scores against FedAvg's three server-LR scores under the exact fixed-primary-parameter rule in `docs/PROTOCOL.md`; evaluate FedAdam and FedYogi separately.
-
-### 3. Finish evidence and manuscript
-
-- Regenerate sensitivity output into `results/step8/` and inspect that the comparison panel contains data and a legend.
-- Fill the claim-to-evidence register in `EXPERIMENT_LOG.md` with run groups, metrics, generated exhibits and limitations.
-- Create a concise `RESULTS.md` if useful for readers, with setup, primary results, plots/tables, limitations and repository link.
-- Finish Related Work and verify all bibliographic details/equations against original sources. Then audit Results, write Discussion/limitations, and draft Introduction/Abstract last. Do not claim significance, novelty, publication, or a universally winning method.
-- Reconcile stale status statements in `README.md`, `START_AND_RUN.md`, the `EXPERIMENT_LOG.md` milestone table/template, and the profile-pending sentence in `docs/PROTOCOL.md`. Caution: `docs/PROTOCOL.md`, `fl_core.py`, `run.py`, `sweep.py`, `analyze.py` and `requirements-lock.txt` are inside the source fingerprint; editing any of them makes `analyze.py all` reject the existing final manifest. Record the PROTOCOL.md status correction in README/EXPERIMENT_LOG instead of editing that file. Keep old event logs recognizable as historical rather than rewriting their chronology.
-- Keep local docs and the Google lab notebook synchronized after each meaningful milestone. If direct Google Docs editing is unavailable, use the user's uploaded `.docx` workflow and clearly distinguish the local copy from the cloud original.
-
-### 4. Review repository changes before publishing
-
-At last check, `HEAD` was `ec5af3b` on `main`; `EXPERIMENT_LOG.md`, `NOTES.md`, `README.md`, and `docs/PAPER_DRAFT.md` were modified, and `runs/` plus `results/step7/` were untracked. Review `git status`, `.gitignore`, file sizes and contents before staging. `data/`, environments and scratch paths are intentionally ignored; raw run CSVs and figures are not automatically ignored. Never stage credentials, datasets, temporary files, or the older `implementation_part1/`. Do not commit or push unless the user asks for that action.
+Never stage credentials, datasets, temporary files, or the older `implementation_part1/`. Do not commit or push unless the user asks for that action.
 
 ## Reproduction and analysis commands
 
@@ -136,6 +116,7 @@ Use the validated local environment and run from this directory. The primary swe
 source .venv/bin/activate
 python -m pip check
 MPLCONFIGDIR=scratch/mpl python analyze.py all --runs runs/primary_v1 --tuning tuning/base_v1 --best best_configs_primary.json --targets targets.json --out results/step7
+make figures OUT=scratch/check   # paper exhibits (step8) into a scratch folder for comparison
 ```
 
 `analyze.py all` validates the final manifest against all expected jobs and frozen inputs. Re-running it writes into the chosen output directory, so use a new destination (such as `results/step8`) when incorporating follow-ups to preserve the original Step 7 figures. Do not rerun the 24-job final sweep just to refresh plots.
