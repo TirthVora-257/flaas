@@ -25,10 +25,10 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Measured pilot and profile | Complete | Apple M4 MPS, profile B, evaluation batch 500. [Measured evidence](results/step4/README.md). |
 | Primary tuning | Complete | All 36 base configurations finished and four winners selected |
 | Winners and targets frozen | Complete | `best_configs_primary.json` and `targets.json` |
-| Final runs | Pending | Expected count depends on profile |
-| Sensitivity checks | Pending | Keep separate from primary winners |
+| Final runs | Complete | 24/24 complete, 100 rounds each; 2 interrupted attempts preserved under `runs/primary_v1/_interrupted/`; outputs in `results/step7/` |
+| Sensitivity checks | Next (step 8) | 7 validation-only jobs in `tuning/followups_v1/`; keep separate from primary winners |
 | Audited tables and figures | Pending | Rebuild from versioned raw logs |
-| Results summary and paper draft | Methods drafted | `docs/PAPER_DRAFT.md`; research Results pending |
+| Results summary and paper draft | Results inserted | `docs/PAPER_DRAFT.md`; audit, Related Work, Discussion, Introduction and Abstract remain |
 
 ## Step 3 completion - 12 December 2026, verification started 17:53 IST
 
@@ -82,6 +82,28 @@ The base sweep and winner selection finished at 09:23:53 IST, 7 h 22 min after l
 At 09:32 IST, `analyze.py freeze-targets --tuning tuning/base_v1` applied the protocol rule to the winning FedAvg validation curve. The trailing-five-round means at rounds 15, 30 and 45 were 35.872%, 43.948% and 48.600%. Flooring each to five percentage points yielded **35%, 40% and 45%**. They are distinct and increasing. `targets.json` records the run, round indices, rule and SHA-256 binding to `best_configs_primary.json`.
 
 Profile B final scope is 24 jobs, four methods at alpha 0.1 and 0.5 across seeds 0–2, 100 rounds each. Final training and test evaluation are pending step 7.
+
+## Step 7 final comparison launch, 13 December 2026 IST
+
+Started at 09:33:54 IST on Apple M4 MPS under commit `ec5af3b`. The manifest `runs/primary_v1/manifest.json` lists 24 Profile B jobs (four methods, alpha 0.1 and 0.5, seeds 0–2, 100 rounds each). The runner uses evaluation batch 500, the committed primary winners and frozen targets of 35%, 40% and 45%.
+
+`caffeinate` holds an idle-sleep prevention assertion while Python runs. Live progress is in `scratch/step7/console.log`. The wrapper writes the exit code to `scratch/step7/status.txt`. Record terminal outcomes and final duration after the sweep finishes. The pilot-based estimate for the final stage is about 12.5 hours.
+
+The final sweep was paused for travel after two completed jobs (FedAvg and FedProx at alpha 0.1, seed 0). FedAdam at the same setting saved 32 rounds before the interrupt. The wrapper recorded exit 130 and the sleep assertion cleared. Resume with `--restart-incomplete` to archive the partial attempt and restart that job.
+
+The sweep resumed at 12:33:37 IST on 13 December with `--restart-incomplete`. It skipped two completed jobs and queued 22. The 32-round FedAdam attempt is preserved under `runs/primary_v1/_interrupted/`. Its replacement started at round 1.
+
+At 15:55:21 IST on 13 December, the sweep stopped after FedAvg at alpha 0.1, seed 2 wrote its terminal completion status. All nine completed runs were verified to contain 100 rounds each. The next FedProx job at the same setting wrote its configuration and partition files before the interrupt and had zero saved rounds. Resume with `--restart-incomplete` to archive those setup files and run the 15 remaining jobs. The sweep exited with status 130 and its idle-sleep assertion cleared.
+
+The first resume at 22:07 IST rejected the empty FedProx configuration left by the boundary interrupt. That setup-only folder was preserved at `runs/primary_v1/_interrupted/fedprox_a0.1_s2_boundary_setup`. The retry at 22:07:43 IST skipped nine completed jobs and started the remaining 15 with a fresh FedProx run at alpha 0.1, seed 2.
+
+## Step 7 final comparison completed, 14 December 2026 IST
+
+The final sweep is complete. Manifest validation and per-run status files confirm all 24 expected jobs are present and terminal; all have `status=complete`, `rounds_done=100`, and no failure reason. The 2,400 final rounds are recorded in `runs/primary_v1/`. The sum of the 24 recorded `wall_total_s` values is 11.46 hours of aggregate job time; because the sweep ran serially across multiple sessions, this sum is not the sweep's calendar elapsed time.
+
+`analyze.py all --out results/step7` generated final-accuracy and rounds-to-target tables plus partition, accuracy-curve, seed-level and sensitivity figures. All 3 seeds reached each frozen target (35%, 40%, 45%) for every method/alpha group. Final accuracy is the per-seed mean over rounds 96–100, then group mean ± sample SD. At alpha 0.5: FedYogi 68.7 ± 1.3%, FedAdam 68.4 ± 2.2%, FedAvg 63.6 ± 0.7%, FedProx 63.6 ± 0.7%. At alpha 0.1: FedYogi 54.7 ± 7.2%, FedAdam 54.8 ± 8.3%, FedAvg 54.0 ± 2.9%, FedProx 54.0 ± 2.9%. Treat these as descriptive results only (three seeds); do not infer statistical significance or generalize beyond this dataset, model and protocol.
+
+The analysis emitted a Matplotlib warning that no sensitivity-plot legend artists were available. The primary result tables and other plots were written successfully; this warning means the sensitivity panel did not contain a plotted comparison and should not be described as a completed follow-up sensitivity study. Primary results: `results/step7/`.
 
 ## Session record template
 
