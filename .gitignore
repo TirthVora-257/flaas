@@ -13,3 +13,6 @@ scratch/
 !.env.example
 *.pt
 *.pth
+
+# Personal notebook copies stay local (removed from the repository on 14 Dec 2026)
+results/step7/*.docx

@@ -19,7 +19,7 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | --- | --- | --- |
 | Source and plan review | Complete | `REVIEW_FINDINGS.md` |
 | Existing synthetic tests | Passed with protocol regressions | 38 passed; JUnit 16.562 s; `results/step3/tests.xml` |
-| GitHub and initial commit | Complete | Private repository: https://github.com/TirthVora-257/flaas; initial commit `608bedc`, branch `main` |
+| GitHub and initial commit | Complete | Private GitHub repository (`origin`); initial commit `608bedc`, branch `main` |
 | Clean environment and lockfile | Complete | `.venv`, `requirements-lock.txt`; Python 3.14.7, Apple M4, MPS available |
 | Protocol corrections | Complete | Protocol 1.0, source commit `e879335`, 38 passing tests; profile choice was pending step 4 at the time (resolved: profile B). PROTOCOL.md still carries that pending sentence because it is fingerprinted; see the step 12 note |
 | Measured pilot and profile | Complete | Apple M4 MPS, profile B, evaluation batch 500. [Measured evidence](results/step4/README.md). |
@@ -168,6 +168,16 @@ Out-of-date status text was corrected without rewriting the chronology: earlier 
   - whether to commit `AGENTS.md`, which is untracked and no longer matches CLAUDE.md;
   - the conference template for the write-up.
 
+## Privacy clean-up, 14 December 2026 IST
+
+At the user's request:
+
+- `results/step7/FLaaS lab notebook - Step 7 complete.docx` was removed from the repository. The local copy is kept, and `.gitignore` now excludes `results/step7/*.docx`.
+- Personal names were removed from tracked files. The GitHub URL, which contains the account name, is now described as `origin` in CLAUDE.md, EXPERIMENT_LOG.md and NOTES.md. In `results/step3/tests.xml` the hostname was replaced with `redacted-host`, so its recorded SHA-256 in `artifact-sha256.json` no longer matches; this is noted in `results/step3/README.md`.
+- Local `/Users/...` paths are kept, by the user's choice.
+- The untracked `AGENTS.md` was deleted.
+- Not changed: earlier commits still contain the .docx and the URLs, and commit author metadata records the Git user name. Removing them would need a history rewrite and force-push, which has not been done.
+
 ## Session record template
 
 ### Clean environment baseline - 12 December 2026, 17:18 IST
@@ -200,7 +210,7 @@ To activate this environment in a new Terminal session, use `source .venv/bin/ac
 - Added ignore rules for pytest/plot caches, local environment files and model checkpoints; verified data, scratch and virtual environments are excluded.
 - Added the current project status and documentation links to README; corrected timing and sweep restart descriptions. Scientific Python code was unchanged.
 - Reviewed the staged file list and whitespace checks. Initial commit `608bedc` contains 13 source/documentation files.
-- Created the private repository https://github.com/TirthVora-257/flaas and pushed `main`; local `main` tracks `origin/main`.
+- Created the private GitHub repository (`origin`) and pushed `main`; local `main` tracks `origin/main`. [URL removed 14 Dec 2026 to keep personal names out of tracked files.]
 - The review-time status above is historical. Repository setup is now complete; the clean environment, lockfile, protocol corrections and CIFAR-10 runs remain pending. [Snapshot from 12 December; all of these were completed by 14 December, see the milestone table.]
 
 Copy this block for each session; use explicit IST timestamps.

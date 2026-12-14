@@ -22,3 +22,5 @@ Raw timings: [benchmarks.csv](benchmarks.csv). Exact versions, command wall time
 Screenshots `verification.png` and `benchmarks.png` capture the generated HTML evidence report (`report.html`), not an application terminal. The HTML is generated from these actual measurements. Timing is descriptive for this small synthetic workload and must not be extrapolated to full CIFAR-10 or used to rank research performance.
 
 To reproduce, run `python scripts/verify_step3.py --out results/step3-new-attempt` in the validated environment. The runner refuses nonempty output directories. The snapshot can be captured with `scripts/capture_step3.cjs` using Playwright and installed Chrome; these are capture tools, not training dependencies.
+
+Note (14 Dec 2026): the JUnit file `tests.xml` had its machine hostname replaced with `redacted-host` to remove a personal name. Its SHA-256 therefore no longer matches the value recorded in `artifact-sha256.json`; the test counts and timings are unchanged.
