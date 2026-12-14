@@ -21,7 +21,7 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Existing synthetic tests | Passed with protocol regressions | 38 passed; JUnit 16.562 s; `results/step3/tests.xml` |
 | GitHub and initial commit | Complete | Private repository: https://github.com/TirthVora-257/flaas; initial commit `608bedc`, branch `main` |
 | Clean environment and lockfile | Complete | `.venv`, `requirements-lock.txt`; Python 3.14.7, Apple M4, MPS available |
-| Protocol corrections | Complete | Protocol 1.0, source commit `e879335`, 38 passing tests; profile choice pending step 4 |
+| Protocol corrections | Complete | Protocol 1.0, source commit `e879335`, 38 passing tests; profile choice was pending step 4 at the time (resolved: profile B). PROTOCOL.md still carries that pending sentence because it is fingerprinted; see the step 12 note |
 | Measured pilot and profile | Complete | Apple M4 MPS, profile B, evaluation batch 500. [Measured evidence](results/step4/README.md). |
 | Primary tuning | Complete | All 36 base configurations finished and four winners selected |
 | Winners and targets frozen | Complete | `best_configs_primary.json` and `targets.json` |
@@ -29,6 +29,7 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Sensitivity checks | Complete | 7/7 validation-only follow-ups complete in `tuning/followups_v1/`; no divergence; outputs in `results/step8/`; primary winners unchanged |
 | Audited tables and figures | Complete; registers filled | `results/step8/` (tables 1–5, figures 1–4); `hypotheses.py` recomputes H1–H4 and `diagnostics.py` writes Table 5 from raw CSVs |
 | Results summary and paper draft | All sections drafted | `docs/PAPER_DRAFT.md`: Abstract, Introduction, Setup, Methods, Results (Tables 1–5), Discussion and limitations, Related Work, References; final citation/number pass and conference-template conversion remain |
+| Status reconciliation | Complete (step 12) | README, START_AND_RUN.md, this log and Makefile corrected; `make figures` reproduces all 13 committed table files; PROTOCOL.md left unedited (fingerprinted) |
 
 ## Step 3 completion - 12 December 2026, verification started 17:53 IST
 
@@ -81,7 +82,7 @@ The base sweep and winner selection finished at 09:23:53 IST, 7 h 22 min after l
 
 At 09:32 IST, `analyze.py freeze-targets --tuning tuning/base_v1` applied the protocol rule to the winning FedAvg validation curve. The trailing-five-round means at rounds 15, 30 and 45 were 35.872%, 43.948% and 48.600%. Flooring each to five percentage points yielded **35%, 40% and 45%**. They are distinct and increasing. `targets.json` records the run, round indices, rule and SHA-256 binding to `best_configs_primary.json`.
 
-Profile B final scope is 24 jobs, four methods at alpha 0.1 and 0.5 across seeds 0–2, 100 rounds each. Final training and test evaluation are pending step 7.
+Profile B final scope is 24 jobs, four methods at alpha 0.1 and 0.5 across seeds 0–2, 100 rounds each. Final training and test evaluation were pending step 7 at this point (completed 14 December; see the Step 7 sections).
 
 ## Step 7 final comparison launch, 13 December 2026 IST
 
@@ -142,6 +143,16 @@ Added `hypotheses.py`, which recomputes the H1–H4 decision rules in `docs/PROT
 
 These verdicts match the provisional values recorded in steps 7 and 8. Three reporting seeds and one tuning seed; no significance claims.
 
+## Step 12 status reconciliation, 14 December 2026 IST
+
+Out-of-date status text was corrected without rewriting the chronology: earlier entries keep their wording and gain a bracketed note where they could be misread as current.
+
+- `README.md`: status line, the alpha 1.0 omission, paper-draft status, the primary-pipeline output path (`results/step7`) and a pointer to `make figures`.
+- `START_AND_RUN.md`: the opening is marked as a historical guide with a pointer to the current records; the analysis command's output path and the dated schedule are labeled as run or historical.
+- `Makefile`: the `figures` target previously wrote to a non-existent `results/primary_v1` and omitted the follow-ups. It now runs `analyze.py all` (with `--followups tuning/followups_v1`), `hypotheses.py` and `diagnostics.py` into `OUT` (default `results/step8`). Check: `make figures OUT=scratch/step12_check` reproduced all 13 committed table files (Tables 1–5 `.md`/`.csv`, `table2_long.csv`, `table5_diagnostics_long.csv`, `table4_hypotheses_detail.json`) byte for byte.
+- `docs/PROTOCOL.md` line 29 still says the compute profile is pending step 4. It is not edited, because PROTOCOL.md is part of `fl_core.source_fingerprint()` and changing it would make `analyze.py all` reject the final manifest. The correction is recorded here and in README: profile B was selected in step 4.
+- The protocol-correction and Step 4 rows in this log and the repository-setup bullet now carry bracketed resolution notes.
+
 ## Session record template
 
 ### Clean environment baseline - 12 December 2026, 17:18 IST
@@ -175,7 +186,7 @@ To activate this environment in a new Terminal session, use `source .venv/bin/ac
 - Added the current project status and documentation links to README; corrected timing and sweep restart descriptions. Scientific Python code was unchanged.
 - Reviewed the staged file list and whitespace checks. Initial commit `608bedc` contains 13 source/documentation files.
 - Created the private repository https://github.com/TirthVora-257/flaas and pushed `main`; local `main` tracks `origin/main`.
-- The review-time status above is historical. Repository setup is now complete; the clean environment, lockfile, protocol corrections and CIFAR-10 runs remain pending.
+- The review-time status above is historical. Repository setup is now complete; the clean environment, lockfile, protocol corrections and CIFAR-10 runs remain pending. [Snapshot from 12 December; all of these were completed by 14 December, see the milestone table.]
 
 Copy this block for each session; use explicit IST timestamps.
 

@@ -1,6 +1,6 @@
 # FLaaS: start, run and document together
 
-Updated 12 December 2026. Steps 1-2 are complete; step 3 methodology is implemented in `docs/PROTOCOL.md`. See `EXPERIMENT_LOG.md` and `results/step3/README.md` for verification. Commands below are a reusable guide, not evidence that later experiments have run.
+**Historical guide.** Written on 12 December 2026, when only steps 1–2 were complete. As of 14 December 2026 every experimental step is complete: profile B tuning (36 runs), the final comparison (24 runs), the sensitivity follow-ups (7 runs), the hypothesis audit and a full paper draft. For the current state use `README.md`, `EXPERIMENT_LOG.md` (milestone table) and `CLAUDE.md`. The steps below are kept as a reusable record of how the study was run; status statements and dates inside them are snapshots from 12 December.
 
 ## 1. Choose the project root and create GitHub
 
@@ -161,8 +161,10 @@ Use 30 rounds for C/D. Do not overwrite `best_configs_primary.json` with follow-
 For the primary comparison:
 
 ```bash
-python analyze.py all --runs runs/primary_v1 --tuning tuning/base_v1 --targets targets.json --out results/primary_v1
+MPLCONFIGDIR=scratch/mpl python analyze.py all --runs runs/primary_v1 --tuning tuning/base_v1 --best best_configs_primary.json --targets targets.json --out results/step7
 ```
+
+(As run: Step 7 outputs are in `results/step7/`; the paper uses `make figures`, which writes `results/step8/` with the follow-ups, hypotheses and diagnostics.)
 
 First verify the expected configuration/seed manifest, matching round counts, partition equality across methods for the same alpha/seed, finite metrics, and consistent package/code provenance. Figure 2 now uses full completed-seed curves with completion counts. Missing/interrupted manifest entries stop complete analysis; publish partial subsets only under an explicitly documented separate reporting protocol.
 
@@ -174,7 +176,7 @@ Inspect Tables 1-3 and Figures 1-4 against their source CSVs. Report final accur
 
 Commit small raw logs, configs, partitions, statuses, target/winner files, analysis outputs and documentation. Test installation and a small validation-only run from a clean checkout. Give the reader the exact experiment roots and command to regenerate tables. Record the environment and commit used for the reported results; tag a reviewed snapshot such as `v0.1-results` when it exists.
 
-The PDF proposes 12 December for setup/timing/tuning, 13 December for selection and final runs, and 14 December for analysis, with a 15 December package. Treat these as internal targets conditional on measured compute, not a promise of completion. Verify any external submission deadline independently. A transparent partial-results summary is preferable to implying unfinished experiments are complete.
+(Historical plan.) The PDF proposes 12 December for setup/timing/tuning, 13 December for selection and final runs, and 14 December for analysis, with a 15 December package. Treat these as internal targets conditional on measured compute, not a promise of completion. Verify any external submission deadline independently. A transparent partial-results summary is preferable to implying unfinished experiments are complete.
 
 ## Daily working rhythm
 
