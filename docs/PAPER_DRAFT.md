@@ -20,7 +20,9 @@ The final comparison uses 100 rounds, one local epoch, SGD, batch size 32 and re
 
 ## Methods and tuning
 
-FedAvg aggregates client updates by sample count and applies a tuned server step. FedProx adds a proximal penalty relative to the round-start global parameters during local training. FedAdam and FedYogi apply adaptive server updates with beta1=0.9, beta2=0.99 and initial second-moment state tau squared. Algorithm citations and equation references must be checked against the original papers before manuscript submission.
+All four methods share the same client procedure: each sampled client runs one epoch of minibatch SGD from the current global model x_t and returns its update Δ_i = x_{t,i} − x_t. The server forms Δ_t as the average of the Δ_i weighted by client sample counts. FedAvg (McMahan et al., 2017) applies x_{t+1} = x_t + η Δ_t, where η = 1 is plain model averaging and other values scale the averaged update. FedProx (Li et al., 2020) uses the same server step with η = 1 but has each client minimize F_k(w) + (μ/2)‖w − x_t‖², where x_t is the round-start global model (Li et al., 2020, Eq. 2); with μ = 0, SGD and the same amount of local work on every client it reduces to FedAvg (Li et al., 2020, §3).
+
+FedAdam and FedYogi follow Algorithm 2 of Reddi et al. (2021), with the sample-count weighting of their Algorithm 5: m_t = β1 m_{t−1} + (1 − β1) Δ_t; FedAdam sets v_t = β2 v_{t−1} + (1 − β2) Δ_t², FedYogi sets v_t = v_{t−1} − (1 − β2) Δ_t² sign(v_{t−1} − Δ_t²) (Zaheer et al., 2018); and x_{t+1} = x_t + η m_t / (√v_t + τ), all element-wise. As in that algorithm there is no bias correction. We use β1 = 0.9 and β2 = 0.99, the values Reddi et al. use in their experiments, and initialize v_{−1} = τ², the smallest value their initialization condition v_{−1} ≥ τ² allows. The constant τ sets the degree of adaptivity, with smaller values more adaptive (Reddi et al., 2021, §3).
 
 Each method receives nine base configurations: three client learning rates crossed with three method-specific settings, as specified in PROTOCOL.md. Winners are selected only from complete, finite base-grid runs by mean validation accuracy over the final five tuning rounds. Failed attempts count toward the budget. Edge extensions and tau checks are separate exploratory sensitivity experiments and cannot replace primary winners.
 
@@ -102,9 +104,32 @@ The validation-only follow-ups (Figure 3) change one setting at a time from each
 
 Known design limits: one dataset, small model, simulation only, tuning at alpha 0.5 reused elsewhere, one local epoch, and only three reporting seeds. Follow-up sensitivity budgets are unequal and remain separate from these primary results. Hardware-specific determinism is not guaranteed. Profile B omits alpha 1.0, so we can evaluate H1 only partially.
 
-## Related work and references
+## Related work
 
-Pending verified reading notes and bibliographic records for FedAvg, FedProx, adaptive federated optimization, Dirichlet label-skew studies, GroupNorm and optimizer-comparison methodology. No publication venue or novelty claim is established by this draft.
+**Federated averaging and label skew.** FedAvg trains a shared model by averaging locally updated client models each round (McMahan et al., 2017). Its accuracy falls as client label distributions diverge: Hsu et al. (2019) report this on CIFAR-10 across a range of Dirichlet concentrations, and Hsieh et al. (2020) find skewed labels cause large accuracy losses across several decentralized learning algorithms and models. FedProx adds a proximal term to each client objective to keep local updates near the round-start global model (Li et al., 2020). In a benchmark of label, feature and quantity skew, Li et al. (2021) find that no algorithm performs best in all settings and that FedProx usually converges at the same speed and to similar accuracy as FedAvg, because the best μ is small. Our FedProx winner also uses the smallest base-grid μ, and our FedProx and FedAvg runs are nearly identical.
+
+**Adaptive server optimizers.** Reddi et al. (2021) treat the averaged client update as a pseudo-gradient for a server optimizer and introduce FedAdagrad, FedAdam and FedYogi; FedYogi uses the Yogi second-moment update of Zaheer et al. (2018). They motivate this by the difficulty of tuning FedAvg and report improvements from adaptive server optimizers. Hsu et al. (2019) propose server momentum (FedAvgM) as another server-side remedy for skewed data; our code implements FedAvgM, but it is outside the four-method comparison. We use the published FedAdam and FedYogi update rules (see Methods) rather than proposing a new optimizer; our question is how their advantage over FedAvg looks when every method receives the same tuning budget.
+
+**Synthetic label skew.** Hsu et al. (2019) draw each client's class distribution as q ~ Dir(αp) with a uniform prior p and give every client the same number of examples (100 clients of 500 CIFAR-10 images). They note that Yurochkin et al. (2019) used a Dirichlet distribution with concentration 0.5 for the same purpose. Li et al. (2021) instead draw, for each class k, proportions p_k ~ Dir_N(β) over the N parties and give party j a p_{k,j} share of that class, with β = 0.5 as their default. We use this per-class scheme, so client dataset sizes differ, with 20 clients and α ∈ {0.1, 0.5}.
+
+**Normalization.** Batch normalization depends on batch statistics. Group normalization computes its statistics within groups of channels of each example, so its behavior does not depend on batch size (Wu and He, 2018). Hsieh et al. (2020) find that batch normalization is particularly affected by skewed labels in decentralized learning and that group normalization recovers much of the lost accuracy. Our model therefore uses group normalization and has no running batch statistics to aggregate.
+
+**Comparing optimizers fairly.** Choi et al. (2019) show that optimizer rankings in deep learning can change with the hyperparameter search space and tuning protocol. Sivaprasad et al. (2020) argue that benchmarks should account for the cost and difficulty of tuning, not only the best result. These studies concern centralized training. We apply the same concern to federated server optimizers by giving every method the same nine-configuration grid, selecting winners on validation data only, and reporting the spread of the whole grid (Table 3) next to the winners.
+
+## References
+
+- Choi, D., Shallue, C. J., Nado, Z., Lee, J., Maddison, C. J., and Dahl, G. E. On Empirical Comparisons of Optimizers for Deep Learning. arXiv:1910.05446, 2019.
+- Hsieh, K., Phanishayee, A., Mutlu, O., and Gibbons, P. B. The Non-IID Data Quagmire of Decentralized Machine Learning. In *Proceedings of the 37th International Conference on Machine Learning (ICML)*, PMLR 119:4387–4398, 2020.
+- Hsu, T.-M. H., Qi, H., and Brown, M. Measuring the Effects of Non-Identical Data Distribution for Federated Visual Classification. arXiv:1909.06335, 2019. (NeurIPS 2019 Workshop on Federated Learning.)
+- Krizhevsky, A. Learning Multiple Layers of Features from Tiny Images. Technical report, University of Toronto, 2009.
+- Li, Q., Diao, Y., Chen, Q., and He, B. Federated Learning on Non-IID Data Silos: An Experimental Study. arXiv:2102.02079, 2021. (The authors' repository lists IEEE ICDE 2022; confirm the proceedings entry before citing that venue.)
+- Li, T., Sahu, A. K., Zaheer, M., Sanjabi, M., Talwalkar, A., and Smith, V. Federated Optimization in Heterogeneous Networks. In *Proceedings of Machine Learning and Systems (MLSys)*, vol. 2, pp. 429–450, 2020.
+- McMahan, H. B., Moore, E., Ramage, D., Hampson, S., and Agüera y Arcas, B. Communication-Efficient Learning of Deep Networks from Decentralized Data. In *Proceedings of the 20th International Conference on Artificial Intelligence and Statistics (AISTATS)*, PMLR 54:1273–1282, 2017.
+- Reddi, S. J., Charles, Z., Zaheer, M., Garrett, Z., Rush, K., Konečný, J., Kumar, S., and McMahan, H. B. Adaptive Federated Optimization. In *International Conference on Learning Representations (ICLR)*, 2021.
+- Sivaprasad, P. T., Mai, F., Vogels, T., Jaggi, M., and Fleuret, F. Optimizer Benchmarking Needs to Account for Hyperparameter Tuning. In *Proceedings of the 37th International Conference on Machine Learning (ICML)*, PMLR 119:9036–9045, 2020.
+- Wu, Y. and He, K. Group Normalization. In *Proceedings of the European Conference on Computer Vision (ECCV)*, pp. 3–19, 2018.
+- Yurochkin, M., Agarwal, M., Ghosh, S., Greenewald, K., Hoang, N., and Khazaeni, Y. Bayesian Nonparametric Federated Learning of Neural Networks. In *Proceedings of the 36th International Conference on Machine Learning (ICML)*, PMLR 97:7252–7261, 2019.
+- Zaheer, M., Reddi, S., Sachan, D., Kale, S., and Kumar, S. Adaptive Methods for Nonconvex Optimization. In *Advances in Neural Information Processing Systems 31 (NeurIPS)*, pp. 9793–9803, 2018.
 
 ## Introduction and abstract
 
