@@ -1,6 +1,6 @@
 # FLaaS empirical study - working draft
 
-Status as of 13 December 2026. CIFAR-10 validation pilots informed the compute profile. Primary tuning and final evaluation are pending. Protocol 1.0 is in PROTOCOL.md.
+Status as of 14 December 2026. CIFAR-10 validation pilots informed the compute profile. Primary tuning and the 24-run final comparison are complete. Protocol 1.0 is in PROTOCOL.md.
 
 ## Working title
 
@@ -30,15 +30,26 @@ Three target accuracies are fixed from trailing-five-round validation means of t
 
 Final accuracy is the last-five-round mean per seed, summarized with mean and sample standard deviation over completed seeds. Rounds-to-target uses trailing-five-round test means, reports the median including censoring, and includes the reached/attempted count. Diverged runs are not assigned invented accuracy or horizon values. Curves of completed runs retain their full horizon; failures are labeled separately.
 
-Every run records its configuration, seeds, commit, source/runtime hashes, device and versions, partition counts, round metrics and terminal status. Scripts regenerate tables and figures from these artifacts. Commit and environment details for the actual research runs will be added once those runs exist.
+Every run records its configuration, seeds, commit, source/runtime hashes, device and versions, partition counts, round metrics and terminal status. Scripts regenerate tables and figures from these artifacts. The final sweep contains 24 complete 100-round runs (four methods, alpha 0.1 and 0.5, three seeds per condition). Run-level artifacts are under `runs/primary_v1/`; generated summaries are in `results/step7/`.
 
 ## Results
 
-Pending. Do not insert synthetic-test accuracy, test-suite duration or synthetic throughput as CIFAR-10 findings. Planned exhibits: partition composition, final test accuracy, rounds-to-target, primary tuning spread, sensitivity and per-seed curves.
+The mean of rounds 96–100 test accuracy, averaged across seeds and reported as mean ± sample SD, is:
+
+| Method | alpha = 0.1 | alpha = 0.5 |
+|---|---:|---:|
+| FedAvg | 54.0 ± 2.9% | 63.6 ± 0.7% |
+| FedProx | 54.0 ± 2.9% | 63.6 ± 0.7% |
+| FedAdam | 54.8 ± 8.3% | 68.4 ± 2.2% |
+| FedYogi | 54.7 ± 7.2% | 68.7 ± 1.3% |
+
+Every method/alpha group reached each frozen target (35%, 40%, 45%) in all three seeds. Median rounds to target, using trailing-five-round test means, are in `results/step7/table2_rounds_to_target.md`. The complete set of generated tables and figures is in `results/step7/`.
+
+These are descriptive results from three seeds. Avoid significance claims. At alpha 0.1 the adaptive methods show much larger seed-to-seed variation than at alpha 0.5. FedAvg and FedProx are nearly indistinguishable under this configuration. The generated sensitivity figure has no sensitivity-comparison data/legend; a separate follow-up sensitivity study remains outstanding and should not be presented as completed. Do not insert synthetic-test accuracy, test-suite duration or synthetic throughput as CIFAR-10 findings.
 
 ## Discussion and limitations
 
-Pending results. Known design limits: one dataset, small model, simulation only, tuning at alpha 0.5 reused elsewhere, one local epoch, and a small number of seeds. Follow-up sensitivity budgets are unequal and will be disclosed separately. Hardware-specific determinism is not guaranteed. Profile B omits alpha 1.0, so we can evaluate H1 only partially.
+Known design limits: one dataset, small model, simulation only, tuning at alpha 0.5 reused elsewhere, one local epoch, and only three reporting seeds. Follow-up sensitivity budgets are unequal and remain separate from these primary results. Hardware-specific determinism is not guaranteed. Profile B omits alpha 1.0, so we can evaluate H1 only partially.
 
 ## Related work and references
 

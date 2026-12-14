@@ -1,6 +1,6 @@
 # FLaaS: tuning-matched federated optimizer comparison
 
-**Status (13 December 2026):** [Profile B](results/step4/README.md) selected, all 36 primary tuning jobs complete, and targets frozen at 35%, 40% and 45%. Final evaluation is step 7.
+**Status (14 December 2026):** [Profile B](results/step4/README.md) selected, all 36 primary tuning jobs complete, targets frozen at 35%, 40% and 45%, and all 24 step 7 final runs complete. Final comparison tables and figures are in [results/step7](results/step7/).
 
 A plain-PyTorch, single-process comparison of FedAvg, FedProx, FedAdam and FedYogi on CIFAR-10 under Dirichlet label skew. This is a simulation study, not a deployed service. Full design: 20 clients, 10 participants/round, one local epoch, GroupNorm CNN (141,034 parameters), alpha {0.1,0.5,1.0}, three reporting seeds. Methods share partition, initialization, participation and data order for a given seed.
 
