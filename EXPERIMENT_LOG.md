@@ -30,6 +30,7 @@ Keep detailed evidence here. Keep concise, append-only protocol decisions in `NO
 | Audited tables and figures | Complete; registers filled | `results/step8/` (tables 1–5, figures 1–4); `hypotheses.py` recomputes H1–H4 and `diagnostics.py` writes Table 5 from raw CSVs |
 | Results summary and paper draft | All sections drafted | `docs/PAPER_DRAFT.md`: Abstract, Introduction, Setup, Methods, Results (Tables 1–5), Discussion and limitations, Related Work, References; final citation/number pass and conference-template conversion remain |
 | Status reconciliation | Complete (step 12) | README, START_AND_RUN.md, this log and Makefile corrected; `make figures` reproduces all 13 committed table files; PROTOCOL.md left unedited (fingerprinted) |
+| Final review | Complete (step 13) | Numbers, citations, exhibits and repository contents checked; fresh clone reproduces all 17 exhibits; open user decisions listed in the step 13 section |
 
 ## Step 3 completion - 12 December 2026, verification started 17:53 IST
 
@@ -152,6 +153,20 @@ Out-of-date status text was corrected without rewriting the chronology: earlier 
 - `Makefile`: the `figures` target previously wrote to a non-existent `results/primary_v1` and omitted the follow-ups. It now runs `analyze.py all` (with `--followups tuning/followups_v1`), `hypotheses.py` and `diagnostics.py` into `OUT` (default `results/step8`). Check: `make figures OUT=scratch/step12_check` reproduced all 13 committed table files (Tables 1–5 `.md`/`.csv`, `table2_long.csv`, `table5_diagnostics_long.csv`, `table4_hypotheses_detail.json`) byte for byte.
 - `docs/PROTOCOL.md` line 29 still says the compute profile is pending step 4. It is not edited, because PROTOCOL.md is part of `fl_core.source_fingerprint()` and changing it would make `analyze.py all` reject the final manifest. The correction is recorded here and in README: profile B was selected in step 4.
 - The protocol-correction and Step 4 rows in this log and the repository-setup bullet now carry bracketed resolution notes.
+
+## Step 13 final review, 14 December 2026 IST
+
+- **Numbers.** A script compared all 454 numeric tokens in `docs/PAPER_DRAFT.md` with values from `results/step8/` (tables, CSVs, hypothesis detail JSON), the raw tuning/final/follow-up CSVs and the frozen config files. All matched. A deliberately wrong value was not matched, so the check can catch errors. Integers such as round counts were also checked by hand against Table 2 and the per-seed CSVs.
+- **Citations.** All 11 cited works have reference entries. Two fixes: CIFAR-10 (Krizhevsky, 2009) was in the list but not cited, so it is now cited in Experimental setup. NIID-Bench is now cited as Li et al. (2022), ICDE 2022, pp. 965–978, doi:10.1109/ICDE53745.2022.00077, confirmed by the dblp record conf/icde/LiDCH22. Hsieh et al., Choi et al. and Sivaprasad et al. are still cited only for claims in their abstracts.
+- **Wording.** No significance, novelty, "outperform" or single-winner claims. Every mention of significance or p-values is a statement that none were computed.
+- **Exhibits.** Every table and figure the draft names exists in `results/step8/`. Figures 1, 2 and 4 and Tables 1–3 are byte-identical to `results/step7/`.
+- **Clean checkout.** Cloned `origin/main` (b4a8779) into a scratch folder: `pytest` passed (43 tests), and `make figures OUT=scratch/cc` reproduced all 17 exhibits (13 table files and 4 PNGs) byte for byte. A validation-only CIFAR-10 run from the clean clone was not repeated because it needs the ignored dataset; Step 4 records the dataset check.
+- **Repository contents.** 442 tracked files, about 4.3 MB. No datasets, environments, scratch files, checkpoints, credentials or `implementation_part1/` are tracked, and no email address appears. Tracked files with local `/Users/...` paths: `START_AND_RUN.md`, `results/step3/dependencies.txt`, `results/step3/summary.json` and `results/step4/raw/mirror-duplicate-rejected.txt`.
+- **Open decisions for the user before any public release:**
+  - whether `results/step7/FLaaS lab notebook - Step 7 complete.docx`, which contains personal notebook text, stays tracked;
+  - whether to redact the local paths listed above;
+  - whether to commit `AGENTS.md`, which is untracked and no longer matches CLAUDE.md;
+  - the conference template for the write-up.
 
 ## Session record template
 
@@ -319,7 +334,7 @@ Each entry was checked against the source named in the second column. "Full text
 | Reddi et al., ICLR 2021 | Full text, arXiv:2003.00295v5 | Algorithm 2 (p. 4): v_{−1} ≥ τ², m_t, FedAdam/FedYogi v_t updates, x_{t+1} = x_t + η m_t/(√v_t + τ), no bias correction; τ controls degree of adaptivity, smaller is more adaptive (§3, p. 4); Algorithm 5 uses example-count weighting and E local epochs (App., p. 22); β1 = 0.9, β2 = 0.99 in experiments (p. 7, p. 22) | We use v_{−1} = τ², sample-count weighting (their Algorithm 5), one local epoch, nine-config grid; matches `fl_core.ServerOpt` |
 | Zaheer et al., NeurIPS 2018, pp. 9793–9803 | NeurIPS proceedings listing | Yogi optimizer; FedYogi's v_t rule as restated in Reddi et al. Algorithm 2 | Used only through Reddi et al.'s federated form |
 | Hsu, Qi, Brown, arXiv:1909.06335 (NeurIPS 2019 FL workshop per Google Research) | Full text | §3 (p. 2): per-client q ~ Dir(αp), uniform prior, 100 clients × 500 CIFAR-10 images; cites Yurochkin et al. using Dirichlet concentration 0.5 (p. 2); FedAvgM server momentum (§4.2, p. 4) | We split each class across clients instead, so client sizes differ; FedAvgM implemented but excluded |
-| Li, Q. et al., arXiv:2102.02079 (repository lists ICDE 2022) | arXiv HTML v4 (§IV-B, §V-A, §V-B); GitHub README for venue | Label skew: p_k ~ Dir_N(β) per class, party j receives p_{k,j} of class k (§IV-B); β = 0.5 default; no algorithm best in all settings (§V-A); FedProx ≈ FedAvg because best μ is small (§V-B) | Same per-class scheme; we use 20 clients and α ∈ {0.1, 0.5}. ICDE venue not confirmed from proceedings |
+| Li, Q. et al., ICDE 2022, pp. 965–978 (arXiv:2102.02079; venue confirmed via dblp conf/icde/LiDCH22, step 13) | arXiv HTML v4 (§IV-B, §V-A, §V-B); GitHub README for venue | Label skew: p_k ~ Dir_N(β) per class, party j receives p_{k,j} of class k (§IV-B); β = 0.5 default; no algorithm best in all settings (§V-A); FedProx ≈ FedAvg because best μ is small (§V-B) | Same per-class scheme; we use 20 clients and α ∈ {0.1, 0.5}. ICDE venue not confirmed from proceedings |
 | Yurochkin et al., ICML 2019, PMLR 97:7252–7261 | PMLR listing | Cited (via Hsu et al.) as an early use of Dirichlet concentration 0.5 for non-identical federated data | Not read in full; cite only for that point |
 | Hsieh et al., ICML 2020, PMLR 119:4387–4398 | PMLR listing and arXiv abstract | Label skew causes large accuracy loss; batch normalization particularly affected; group normalization recovers much of it | Motivates GroupNorm; not read in full |
 | Wu and He, ECCV 2018, pp. 3–19 | CVF open-access listing and abstract | GroupNorm statistics independent of batch size | Width-32 CNN with GroupNorm |
@@ -327,7 +342,7 @@ Each entry was checked against the source named in the second column. "Full text
 | Sivaprasad et al., ICML 2020, PMLR 119:9036–9045 | PMLR listing and abstract | Benchmarks should account for tuning cost and difficulty | Centralized training; motivates equal nine-config budget and Table 3 |
 | Krizhevsky, 2009, University of Toronto technical report | Author's PDF listing | CIFAR-10 source | Validation split carved from the training set |
 
-Still to confirm before submission: the ICDE 2022 proceedings entry for Li, Q. et al., and the full text of the papers cited only from abstracts (Hsieh et al., Choi et al., Sivaprasad et al.) for any claim beyond their abstracts.
+Still to confirm before submission: the full text of the papers cited only from abstracts (Hsieh et al., Choi et al., Sivaprasad et al.) for any claim beyond their abstracts. [Step 13: the ICDE 2022 entry for Li, Q. et al. is confirmed by dblp (conf/icde/LiDCH22), pp. 965–978, doi:10.1109/ICDE53745.2022.00077; the draft now cites it as Li et al. (2022). Section numbers in the notes above refer to arXiv v4.]
 
 ## Literature-note template
 

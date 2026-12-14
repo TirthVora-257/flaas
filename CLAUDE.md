@@ -13,7 +13,7 @@ Last checked: 14 December 2026 (IST), after step 12. Read this file first when r
 
 ## Current verified state
 
-Steps 1–12 are complete (steps 1–7 below; 8–12 summarized after the results tables):
+Steps 1–13 are complete (steps 1–7 below; 8–12 summarized after the results tables; step 13 review in Remaining work):
 
 1. Repository set up on `main`; private GitHub remote configured.
 2. Clean `.venv` created with Python 3.14.7. Recorded environment: macOS 27.2.1, arm64, Mac16,12 / Apple M4, 16 GiB; PyTorch MPS available, CUDA unavailable. Lockfile: `requirements-lock.txt`.
@@ -102,7 +102,7 @@ Use a mirror/archive file only if its recorded MD5 is exactly `c58f30108f718f927
 
 ## Remaining research work (ordered)
 
-1. **Step 13: final review and publish.** Final pass over every number and citation in `docs/PAPER_DRAFT.md` against `results/step8/` and the literature table in EXPERIMENT_LOG.md (open items: NIID-Bench ICDE 2022 venue is unconfirmed; Hsieh, Choi and Sivaprasad are cited for abstract-level claims). Review `git status`, `.gitignore`, file sizes and contents; `AGENTS.md` is an untracked user copy of this file and is not committed unless the user asks. Decide with the user whether `results/step7/FLaaS lab notebook - Step 7 complete.docx` (personal notebook text) stays in the repo before any public release. Optional: a short `RESULTS.md`; tag a reviewed snapshot.
+1. **Step 13 (done 14 Dec): final review.** Numbers, citations, exhibits and a fresh-clone reproduction checked (see EXPERIMENT_LOG step 13). Still open, for the user to decide: keep or remove `results/step7/FLaaS lab notebook - Step 7 complete.docx`; redact local `/Users/...` paths in `START_AND_RUN.md`, `results/step3/dependencies.txt`, `results/step3/summary.json`, `results/step4/raw/mirror-duplicate-rejected.txt` before any public release; commit or delete the untracked `AGENTS.md`; Hsieh, Choi and Sivaprasad are cited for abstract-level claims only. Optional: `RESULTS.md`, a tagged snapshot.
 2. **Conference write-up.** After step 13, convert the draft to the venue's required template (the notebook lists an ICLR 2027 workshop, then TMLR; confirm with the user and check the current call for papers, page limits and anonymity rules). Merge the Research question/Setup sections into the Introduction/Methods as the template requires.
 3. Keep local docs and the Google lab notebook synchronized after each milestone.
 
