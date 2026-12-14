@@ -1,10 +1,32 @@
 # FLaaS empirical study - working draft
 
-Status as of 14 December 2026. CIFAR-10 validation pilots informed the compute profile. Primary tuning, the 24-run final comparison, the sensitivity follow-ups and the hypothesis audit are complete; Results are audited against the generated exhibits in `results/step8/`. Related Work and Discussion are drafted; the Introduction and Abstract remain. Protocol 1.0 is in PROTOCOL.md.
+Status as of 14 December 2026. CIFAR-10 validation pilots informed the compute profile. Primary tuning, the 24-run final comparison, the sensitivity follow-ups and the hypothesis audit are complete; Results are audited against the generated exhibits in `results/step8/`. All sections are drafted; citations and numbers still need a final pass before conversion to a conference template. Protocol 1.0 is in PROTOCOL.md.
 
 ## Working title
 
 Does Server-Side Adaptivity Help Under Label Skew? A Tuning-Matched Comparison of FedAvg, FedProx, FedAdam and FedYogi
+
+## Abstract
+
+Adaptive server optimizers such as FedAdam and FedYogi are often proposed as a remedy for the slow, tuning-sensitive training of federated averaging on non-identically distributed client data. We compare FedAvg, FedProx, FedAdam and FedYogi on CIFAR-10 under Dirichlet label skew (alpha 0.1 and 0.5, 20 simulated clients), giving every method the same nine-configuration tuning budget on a held-out validation split. Winners, accuracy targets and hypothesis decision rules were fixed before any test evaluation. Over three seeds of 100 rounds, the outcome depends on both the degree of skew and the metric. At alpha 0.5 the tuned adaptive methods reach higher final test accuracy than FedAvg (68.4 ± 2.2% and 68.7 ± 1.3% against 63.6 ± 0.7%) but reach fixed accuracy targets no sooner. At alpha 0.1 they reach the targets sooner (median 36 against 52 rounds for 45%), but their mean final accuracy is within one point of FedAvg's and varies widely across seeds. FedProx is indistinguishable from FedAvg with one local epoch. FedAvg's spread across its tuning grid (13.5 points from best to median) exceeds the best adaptive method's validation advantage over FedAvg (4.4 points), and part of that advantage comes with a larger client learning rate that FedAvg did not benefit from. These are descriptive results from one dataset, one small model and a simulation; we report no significance tests.
+
+## Introduction
+
+Federated learning trains a shared model across clients that keep their data local, typically by averaging locally updated models each round (McMahan et al., 2017). When clients hold different label distributions, federated averaging (FedAvg) loses accuracy (Hsu et al., 2019; Hsieh et al., 2020). Two families of remedies modify different sides of the protocol. Client-side methods such as FedProx add a proximal term that keeps local models close to the global one (Li et al., 2020). Server-side methods treat the averaged client update as a pseudo-gradient and apply an adaptive optimizer to it, as in FedAdam and FedYogi (Reddi et al., 2021).
+
+Comparisons between optimizers are sensitive to how much tuning each one receives and over which search space (Choi et al., 2019; Sivaprasad et al., 2020). This matters for federated server optimizers in particular, because one motivation for adaptivity is that FedAvg is hard to tune (Reddi et al., 2021). If FedAvg receives less tuning, or a poorly centred grid, an adaptive method can appear better for reasons that have little to do with adaptivity. We therefore ask: when every method receives the same base hyperparameter-search budget, do adaptive server optimizers improve final accuracy or reduce the rounds needed to reach a fixed accuracy under label skew, and how much do these comparisons depend on tuning?
+
+We answer this with a controlled simulation on CIFAR-10 with 20 clients and per-class Dirichlet label skew at alpha 0.1 and 0.5. Each of the four methods receives nine base configurations, tuned at alpha 0.5 on a class-balanced validation split carved from the training set. Winners are selected by validation score alone. Three accuracy targets are frozen from the FedAvg validation curve, and four hypotheses with explicit decision rules are fixed before the test set is used. The final comparison then runs each winner for 100 rounds on three seeds per condition, with partitions, initialization, client sampling and data order shared across methods. Validation-only follow-up runs check the selected grid edges and the adaptive methods' tau parameter without changing the winners.
+
+The comparison does not produce a single winner. At moderate skew (alpha 0.5) the tuned adaptive methods finish about five points higher than FedAvg, but only after the curves separate late in training, so they reach the frozen targets no sooner. At strong skew (alpha 0.1) they reach the targets sooner, but final accuracy is noisy enough that their mean is within one point of FedAvg's. FedProx behaves like FedAvg. FedAvg's own spread across its tuning grid is larger than the adaptive methods' validation advantage at the tuning point, and that advantage is partly tied to the larger client learning rate the adaptive winners use.
+
+Our contributions are:
+
+- a tuning-matched comparison protocol for federated server optimizers, with validation-only selection and accuracy targets and hypothesis decision rules fixed before test evaluation;
+- results for FedAvg, FedProx, FedAdam and FedYogi at two levels of label skew, showing that the comparison changes with the skew level and with the choice between final accuracy and rounds to target;
+- an analysis of what limits these conclusions: late-training volatility under strong skew, the coupling between the server optimizer and the client learning rate, and the dependence of tuning-sensitivity measures on grid span.
+
+We do not propose a new optimizer. The study uses one dataset, one small model and a single-machine simulation, and its three-seed results are descriptive.
 
 ## Research question
 
@@ -32,7 +54,7 @@ Three target accuracies are fixed from trailing-five-round validation means of t
 
 Final accuracy is the last-five-round mean per seed, summarized with mean and sample standard deviation over completed seeds. Rounds-to-target uses trailing-five-round test means, reports the median including censoring, and includes the reached/attempted count. Diverged runs are not assigned invented accuracy or horizon values. Curves of completed runs retain their full horizon; failures are labeled separately.
 
-Every run records its configuration, seeds, commit, source/runtime hashes, device and versions, partition counts, round metrics and terminal status. Scripts regenerate tables and figures from these artifacts. The final sweep contains 24 complete 100-round runs (four methods, alpha 0.1 and 0.5, three seeds per condition). Run-level artifacts are under `runs/primary_v1/`; generated summaries are in `results/step7/`.
+Every run records its configuration, seeds, commit, source/runtime hashes, device and versions, partition counts, round metrics and terminal status. Scripts regenerate tables and figures from these artifacts. The final sweep contains 24 complete 100-round runs (four methods, alpha 0.1 and 0.5, three seeds per condition). Run-level artifacts are under `runs/primary_v1/`; the paper's tables and figures are generated into `results/step8/` (the original Step 7 outputs remain in `results/step7/`).
 
 ## Results
 
@@ -178,7 +200,3 @@ The FedProx winner uses the smallest grid value, mu = 0.001, and the follow-up a
 - Wu, Y. and He, K. Group Normalization. In *Proceedings of the European Conference on Computer Vision (ECCV)*, pp. 3–19, 2018.
 - Yurochkin, M., Agarwal, M., Ghosh, S., Greenewald, K., Hoang, N., and Khazaeni, Y. Bayesian Nonparametric Federated Learning of Neural Networks. In *Proceedings of the 36th International Conference on Machine Learning (ICML)*, PMLR 97:7252–7261, 2019.
 - Zaheer, M., Reddi, S., Sachan, D., Kale, S., and Kumar, S. Adaptive Methods for Nonconvex Optimization. In *Advances in Neural Information Processing Systems 31 (NeurIPS)*, pp. 9793–9803, 2018.
-
-## Introduction and abstract
-
-Write after the findings are audited. Do not claim a winning method or publication status in advance.
