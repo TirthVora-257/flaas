@@ -50,6 +50,35 @@ The hypotheses and their decision rules were written down before any test evalua
 
 With three seeds these are descriptive comparisons. No significance tests are reported.
 
+## Where each result comes from
+
+Every number below was checked against the file named next to it. Per-seed final accuracies (mean of rounds 96–100) are in the `final_last5_pct` column of `results/step8/table5_diagnostics_long.csv`; each comes from `runs/primary_v1/<method>_a<α>_s<seed>/rounds.csv`. Tuning scores are the mean validation accuracy over rounds 46–50 of the named run's `rounds.csv`.
+
+| Claim | File |
+| --- | --- |
+| Final accuracy at α = 0.5: FedAdam 68.4 ± 2.2%, FedYogi 68.7 ± 1.3%, FedAvg and FedProx 63.6 ± 0.7% | `results/step8/table1_final_test_accuracy.md` |
+| Final accuracy at α = 0.1: FedAvg and FedProx 54.0 ± 2.9%, FedAdam 54.8 ± 8.3%, FedYogi 54.7 ± 7.2% | `results/step8/table1_final_test_accuracy.md` |
+| At α = 0.5 every adaptive seed (65.96–70.03%) is above every FedAvg seed (62.93–64.23%) | `results/step8/table5_diagnostics_long.csv` |
+| At α = 0.1, seed 1, FedAdam and FedYogi finish at 47.59% and 48.23% against FedAvg's 53.07% | `results/step8/table5_diagnostics_long.csv` |
+| FedProx and FedAvg per-seed final accuracy differ by at most 0.016 points (α = 0.1) and 0.042 points (α = 0.5) | `results/step8/table5_diagnostics_long.csv` |
+| Median rounds to 35/40/45%: α = 0.1 FedAvg 23/38/52, FedAdam and FedYogi 17/23/36; α = 0.5 FedAvg 13/18/28, FedAdam and FedYogi 14/20/28 | `results/step8/table2_rounds_to_target.md` |
+| Every method, α and seed reached all three targets (72 of 72); the latest at α = 0.5 was round 29 | `results/step8/table2_long.csv` |
+| Test accuracy against round | `results/step8/fig2_test_accuracy_vs_round.png`, every seed in `results/step8/fig4_every_seed.png` |
+| H1–H4 verdicts, including G = 13.548 and A = 4.404 points (H2) and τ ranges 12.876 and 13.092 against 39.740 points (H4) | `results/step8/table4_hypotheses.md`, `results/step8/table4_hypotheses_detail.json` |
+| Tuning spread (best, median, worst, best minus median) for each method's nine configurations | `results/step8/table3_tuning_spread.md` |
+| FedAvg at client LR 0.03: server LR 0.3 scores 39.79%, 1.0 scores 53.34%, 3.0 scores 13.60% | `tuning/base_v1/fedavg_a0.5_s100_client_lr0.03_server_lr{0.3,1,3}/rounds.csv` |
+| FedAvg at server LR 3.0 scores 11.75–14.91% at every client LR | `tuning/base_v1/fedavg_a0.5_s100_client_lr*_server_lr3/rounds.csv` |
+| At client LR 0.03 the best FedAdam and FedYogi scores are 54.51% and 55.20%; FedAvg at client LR 0.1, server LR 1.0 scores 52.73% | `tuning/base_v1/fedadam_a0.5_s100_client_lr0.03_*`, `tuning/base_v1/fedyogi_a0.5_s100_client_lr0.03_*`, `tuning/base_v1/fedavg_a0.5_s100_client_lr0.1_server_lr1/` |
+| Frozen winners and their validation scores | `best_configs_primary.json` |
+| Frozen targets of 35%, 40% and 45%, bound to the winners file by its hash | `targets.json` |
+| Follow-ups: FedProx μ 0.0001 53.23%; FedAdam and FedYogi client LR 0.316 50.52% and 50.54%; τ 0.0001 50.79% and 50.36%; τ 0.01 44.87% and 44.36% | `tuning/followups_v1/*/rounds.csv`, plotted in `results/step8/fig3_hyperparameter_sensitivity.png` |
+| Late round-to-round change over rounds 81–100: α = 0.1 FedAvg/FedProx 4.29–6.57 points, adaptive 3.50–4.74; α = 0.5 FedAvg/FedProx 0.91–1.96, adaptive 2.29–4.16 | `results/step8/table5_diagnostics.md` |
+| On α = 0.1, seed 1, FedAdam and FedYogi end 12.43 and 11.55 points below their own test peaks (60.02% and 59.78%, round 92). Peaks are selected on test data and shown only as an illustration | `results/step8/table5_diagnostics_long.csv` |
+| Mean client-update norm: FedAvg 0.452–0.511, FedAdam and FedYogi 0.799–0.943 | `results/step8/table5_diagnostics.md` |
+| 36 tuning, 7 follow-up and 24 final runs, all complete, none diverged | `manifest.json` and each run's `status.json` in `tuning/base_v1/`, `tuning/followups_v1/`, `runs/primary_v1/` |
+| 141,034 model parameters, hence 5,641,360 bytes uploaded per round (analytical) | `n_params` in `runs/primary_v1/*/config.json` |
+| The 24 final runs took 11.46 job-hours in total | `wall_total_s` in `runs/primary_v1/*/status.json` |
+
 ## Study design
 
 | Item | Setting |
@@ -118,7 +147,7 @@ No dataset or GPU is needed for this step.
 make figures OUT=scratch/check
 ```
 
-This runs `analyze.py all`, `hypotheses.py` and `diagnostics.py` and writes into `scratch/check`. Comparing the output with `results/step8/` should show identical tables. `analyze.py all` first checks the final manifest against the frozen winners, targets and source hashes.
+This runs `analyze.py all`, `hypotheses.py` and `diagnostics.py` and writes into `scratch/check`. Comparing the output with `results/step8/` should show identical files; on the original machine all 17 match byte for byte. `analyze.py all` first checks the final manifest against the frozen winners, targets and source hashes.
 
 ### Rerun the experiments
 
@@ -147,7 +176,10 @@ Results on other hardware will not be bitwise identical.
 - **`git_dirty`:** almost every run records `git_dirty: true`. The flag counts untracked files, and each sweep creates its output folder before training starts. Provenance rests on the recorded commit and the source and runtime hashes instead. All tuning, final and follow-up runs record the same source hash.
 - **Interrupted attempts:** two final-run attempts were interrupted, kept under `runs/primary_v1/_interrupted/`, and rerun from round 1. One stopped at round 32 and the other during setup. No run diverged.
 - **Wall times:** two FedYogi follow-up runs show inflated wall times because the laptop slept. Their accuracy is unaffected.
-- **Protocol status line:** the sentence in `docs/PROTOCOL.md` saying the compute profile is "pending step 4" is out of date. The reduced profile (α 0.1 and 0.5 only) was chosen after timing pilots. The file is left unedited because its hash is part of every run's source fingerprint.
+- **`docs/PROTOCOL.md` is frozen on purpose.** Its hash is part of every run's source fingerprint, so it has not been edited since the runs began, and three of its lines are out of date:
+  - Line 29 says the compute profile is "pending step 4". The reduced profile (α 0.1 and 0.5 only) was chosen after timing pilots.
+  - Line 90 names `results/step3` for synthetic checks and `results/primary_v1` for paper exhibits. The synthetic-check outputs were later removed from the repository and remain in the Git history; the paper exhibits are in `results/step8/`.
+  - Line 92 links the project's Google lab notebook, which is not public, and mentions `EXPERIMENT_LOG.md`, which was removed and remains in the Git history.
 - **Upload size:** the per-round upload of 5,641,360 bytes (141,034 parameters × 4 bytes × 10 clients) is analytical. The simulator does not model networking.
 
 ## Limitations

@@ -1,6 +1,6 @@
 # FLaaS empirical study - working draft
 
-Status as of 14 December 2026. CIFAR-10 validation pilots informed the compute profile. Primary tuning, the 24-run final comparison, the sensitivity follow-ups and the hypothesis audit are complete; Results are audited against the generated exhibits in `results/step8/`. All sections are drafted; citations and numbers still need a final pass before conversion to a conference template. Protocol 1.0 is in PROTOCOL.md.
+Status as of 15 December 2026. CIFAR-10 validation pilots informed the compute profile. Primary tuning, the 24-run final comparison, the sensitivity follow-ups and the hypothesis audit are complete; Results are audited against the generated exhibits in `results/step8/`. All sections are drafted; numbers and citations were checked on 14 December 2026; write-up in preparation. Protocol 1.0 is in PROTOCOL.md.
 
 ## Working title
 
