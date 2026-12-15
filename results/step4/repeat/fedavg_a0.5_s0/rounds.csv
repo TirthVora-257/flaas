@@ -1,4 +1,0 @@
-run_id,method,alpha,seed,round,val_acc,val_loss,train_loss,update_norm,client_drift,bytes_up,wall_s
-fedavg_a0.5_s0,fedavg,0.5,0,1,0.179000,2.268117,1.705337,0.417988,0.656758,5641360,19.314
-fedavg_a0.5_s0,fedavg,0.5,0,2,0.218200,2.041029,1.676002,0.475452,0.669885,5641360,19.065
-fedavg_a0.5_s0,fedavg,0.5,0,3,0.228400,2.028841,1.574180,0.411688,0.632604,5641360,20.454

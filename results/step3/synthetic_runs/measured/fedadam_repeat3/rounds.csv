@@ -1,3 +1,0 @@
-run_id,method,alpha,seed,round,val_acc,val_loss,train_loss,update_norm,client_drift,bytes_up,wall_s
-fedadam_repeat3,fedadam,0.5,0,1,0.100000,2.434123,2.087920,0.298313,0.413100,112152,0.326
-fedadam_repeat3,fedadam,0.5,0,2,0.100000,2.506831,2.064959,0.196223,0.499487,112152,0.350

@@ -1,4 +1,0 @@
-run_id,method,alpha,seed,round,val_acc,val_loss,train_loss,update_norm,client_drift,bytes_up,wall_s
-fedadam_a0.5_s0,fedadam,0.5,0,1,0.195600,2.275820,1.705337,0.417988,0.656758,5641360,14.516
-fedadam_a0.5_s0,fedadam,0.5,0,2,0.219000,2.062140,1.660054,0.458264,0.658093,5641360,14.942
-fedadam_a0.5_s0,fedadam,0.5,0,3,0.234000,2.024441,1.541247,0.422427,0.637892,5641360,15.395
