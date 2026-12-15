@@ -1,5 +1,7 @@
 # Does server-side adaptivity help under label skew?
 
+**Experiments complete, write-up in preparation.** See [RESULTS.md](RESULTS.md) for Figure 2, Table 2 and the run evidence.
+
 A tuning-matched comparison of **FedAvg, FedProx, FedAdam and FedYogi** on CIFAR-10 with Dirichlet label skew.
 
 Every method gets the same nine-configuration tuning budget on a held-out validation split. The winning settings, accuracy targets and hypothesis rules were fixed before any test evaluation. This repository contains the code, the frozen protocol, the raw per-round logs of every run, and the scripts that regenerate every table and figure in the paper draft.
