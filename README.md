@@ -166,3 +166,7 @@ The working draft, with related work and 16 references, is in [docs/PAPER_DRAFT.
 Does Server-Side Adaptivity Help Under Label Skew? A Tuning-Matched Comparison of
 FedAvg, FedProx, FedAdam and FedYogi. https://github.com/TirthVora-257/flaas, 2026.
 ```
+
+## License
+
+Released under the [MIT License](LICENSE): you may use, modify and share the code, run logs and generated results, provided the copyright and license notice is kept. CIFAR-10 itself is not included and remains under its own terms.
