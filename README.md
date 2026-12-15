@@ -1,80 +1,168 @@
-# FLaaS: tuning-matched federated optimizer comparison
+# Does server-side adaptivity help under label skew?
 
-**Status (14 December 2026):** the study is complete and the paper draft has all sections. [Profile B](results/step4/README.md) was selected; all 36 primary tuning jobs, all 24 final runs (alpha 0.1 and 0.5, seeds 0–2, 100 rounds) and all 7 validation-only sensitivity follow-ups completed with no divergence. Targets were frozen at 35%, 40% and 45% before test evaluation. The paper's tables and figures (Tables 1–5, Figures 1–4) are in [results/step8](results/step8/); [results/step7](results/step7/) keeps the original Step 7 outputs. Regenerate them with `make figures`.
+A tuning-matched comparison of **FedAvg, FedProx, FedAdam and FedYogi** on CIFAR-10 with Dirichlet label skew.
 
-A plain-PyTorch, single-process comparison of FedAvg, FedProx, FedAdam and FedYogi on CIFAR-10 under Dirichlet label skew. This is a simulation study, not a deployed service. Full design: 20 clients, 10 participants/round, one local epoch, GroupNorm CNN (141,034 parameters), alpha {0.1,0.5,1.0}, three reporting seeds. The selected compute profile B ran alpha 0.1 and 0.5 only, so alpha 1.0 was not run and H1 is only partially evaluated. Methods share partition, initialization, participation and data order for a given seed.
+Every method gets the same nine-configuration tuning budget on a held-out validation split. The winning settings, accuracy targets and hypothesis rules were fixed before any test evaluation. This repository contains the code, the frozen protocol, the raw per-round logs of every run, and the scripts that regenerate every table and figure in the paper draft.
 
-## Project records
+This is a single-process PyTorch **simulation**. It is not a deployed federated-learning service and it does not propose a new optimizer.
 
-- [Protocol 1.0](docs/PROTOCOL.md): methods, equal-budget selection, metrics, hypotheses and recovery rules.
-- [Execution guide](START_AND_RUN.md): run and document each step together.
-- [Experiment log](EXPERIMENT_LOG.md) and [append-only decisions](NOTES.md).
-- [Paper draft](docs/PAPER_DRAFT.md): all sections drafted (Abstract to References); final citation/number pass and conference-template conversion remain.
-- Status note: the sentence in `docs/PROTOCOL.md` saying the compute profile is pending step 4 is historical. Profile B was chosen in step 4 ([evidence](results/step4/README.md)). PROTOCOL.md is left unedited because it is part of the source fingerprint that every run records.
-- [Google lab notebook](https://docs.google.com/document/d/1HrCOOqiouHOwg4Y64fCAqpVFg6vtq3UUYucxQdXXlQw/edit?tab=t.0): update after meaningful milestones.
-- [Initial review](REVIEW_FINDINGS.md): historical findings with current resolution notes.
+## Main results
 
-## Environment and tests
+Final test accuracy is the mean over rounds 96–100 for each seed, reported as the mean ± sample SD over three seeds (0, 1, 2). Lower α means stronger label skew.
+
+| Method | α = 0.1 | α = 0.5 |
+| --- | ---: | ---: |
+| FedAvg | 54.0 ± 2.9% | 63.6 ± 0.7% |
+| FedProx | 54.0 ± 2.9% | 63.6 ± 0.7% |
+| FedAdam | 54.8 ± 8.3% | 68.4 ± 2.2% |
+| FedYogi | 54.7 ± 7.2% | 68.7 ± 1.3% |
+
+Median rounds to reach the frozen test-accuracy targets of 35%, 40% and 45%:
+
+| Method | α = 0.1 | α = 0.5 |
+| --- | --- | --- |
+| FedAvg | 23 / 38 / 52 | 13 / 18 / 28 |
+| FedProx | 23 / 38 / 52 | 13 / 18 / 28 |
+| FedAdam | 17 / 23 / 36 | 14 / 20 / 28 |
+| FedYogi | 17 / 23 / 36 | 14 / 20 / 28 |
+
+All method and α groups reached every target in 3 of 3 seeds.
+
+- **α = 0.5:** the adaptive methods finish about 5 points ahead, and every adaptive seed is above every FedAvg seed. The gap only opens after about round 40, once all targets have been reached, so rounds-to-target does not show it.
+- **α = 0.1:** the adaptive methods reach the targets sooner, but their final accuracy is noisy. On seed 1 both finish below FedAvg (47.6% and 48.2% against 53.1%).
+- **FedProx** is almost identical to FedAvg with one local epoch: per-seed final accuracy differs by at most 0.042 points.
+- **Tuning matters:** FedAvg's spread across its tuning grid (13.5 points, best minus median) is larger than the adaptive methods' best validation advantage (4.4 points). Part of that advantage comes with a larger client learning rate (0.1 against 0.03).
+
+![Test accuracy against round](results/step8/fig2_test_accuracy_vs_round.png)
+
+### Hypotheses
+
+The hypotheses and their decision rules were written down before any test evaluation; they are in [docs/PROTOCOL.md](docs/PROTOCOL.md). Verdicts are computed from the raw run logs by `hypotheses.py`.
+
+| | Hypothesis | Verdict |
+| --- | --- | --- |
+| H1 | Adaptive methods reach targets faster than FedAvg at α = 0.1, with a smaller gap at α = 1.0 | Partially evaluated: α = 1.0 was not run. At α = 0.1, both adaptive methods reached at least two targets in fewer median rounds. |
+| H2 | FedAvg's tuning spread exceeds the adaptive advantage | Met (13.548 > 4.404 points) |
+| H3 | FedProx's mean lies inside FedAvg's seed range | Met at both α values (descriptive overlap, not statistical equivalence) |
+| H4 | Adaptive methods are more sensitive to τ than FedAvg is to its server learning rate | Not supported (τ ranges 12.9 and 13.1 points against 39.7) |
+
+With three seeds these are descriptive comparisons. No significance tests are reported.
+
+## Study design
+
+| Item | Setting |
+| --- | --- |
+| Data | CIFAR-10. 45,000 training images for clients, a fixed class-balanced validation set of 5,000 (500 per class) taken from the official training split, and the official 10,000-image test set used only in the final phase |
+| Clients | 20, partitioned per class with Dirichlet proportions (α = 0.1 and 0.5); 10 sampled per round |
+| Local training | One epoch of SGD, batch 32, no momentum or weight decay |
+| Model | CNN with GroupNorm, width 32, 141,034 parameters |
+| Tuning | Nine configurations per method at α = 0.5, seed 100, 50 rounds; winner = best mean validation accuracy over rounds 46–50 |
+| Final runs | Four methods × two α values × three seeds × 100 rounds = 24 runs |
+| Sensitivity | Seven validation-only follow-ups: one step beyond each grid edge, plus τ ∈ {0.0001, 0.01}. These never replace the primary winners |
+| Hardware | Apple M4 (MPS), 16 GiB, macOS, Python 3.14.7, PyTorch 2.11.0 |
+
+Frozen primary winners, from [best_configs_primary.json](best_configs_primary.json):
+
+| Method | Client LR | Server LR | FedProx μ | τ | Validation score |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| FedAvg | 0.03 | 1.0 | 0 | — | 53.340% |
+| FedProx | 0.03 | 1.0 | 0.001 | — | 53.292% |
+| FedAdam | 0.1 | 0.03 | — | 0.001 | 57.744% |
+| FedYogi | 0.1 | 0.03 | — | 0.001 | 57.448% |
+
+The targets (35%, 40% and 45%) were derived from the FedAvg winner's validation curve and frozen in [targets.json](targets.json) before any test result existed. That file is bound to the winners file by its hash.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `fl_core.py` | Data splits, Dirichlet partition, model, client and server updates, run logging, and the validation/test safeguards |
+| `run.py` | A single validation-only run; it cannot evaluate on test data |
+| `sweep.py` | `tune`, `pick-best`, `extend`, `tau` and `final` sweeps, with manifests and safe resume |
+| `analyze.py` | Target derivation and Tables 1–3 and Figures 1–4 from the run logs |
+| `hypotheses.py` | Table 4: H1–H4 verdicts from the raw logs |
+| `diagnostics.py` | Table 5: post hoc late-training diagnostics (descriptive only, never used for selection) |
+| `tests/` | 43 synthetic and protocol regression tests |
+| `docs/PROTOCOL.md` | The frozen protocol: methods, selection, metrics and hypothesis rules |
+| `docs/PAPER_DRAFT.md` | Paper draft with all sections |
+| `NOTES.md` | Dated decision log. `sweep.py final` requires it to be committed |
+| `best_configs_primary.json`, `targets.json` | Frozen winners and targets |
+| `tuning/base_v1/` | 36 primary tuning runs |
+| `tuning/followups_v1/` | 7 sensitivity follow-up runs |
+| `runs/primary_v1/` | 24 final runs. `_interrupted/` keeps two earlier attempts that were stopped and rerun |
+| `results/step8/` | Tables 1–5, Figures 1–4 and the hypothesis detail file |
+
+Each run folder holds `config.json` (configuration, seeds, commit, source and runtime hashes, device and package versions), `partition.csv`, `rounds.csv` (per-round metrics) and `status.json`.
+
+## Reproducing the results
+
+### Set up and test
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-lock.txt
+python -m pip install -r requirements-lock.txt   # exact validated versions; requirements.txt lists direct dependencies
 python -m pip check
-OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -m pytest -q tests
+make test                                         # 43 tests
 ```
 
-The validated baseline is Python 3.14.7 on macOS arm64. Use platform-appropriate PyTorch wheels on other hardware and record any environment changes. `.venv` and datasets are excluded from Git.
+The lockfile was produced on macOS arm64. On other platforms, install PyTorch wheels for that platform.
 
-## Validation-only pilot
+### Regenerate every table and figure from the committed logs
+
+No dataset or GPU is needed for this step.
 
 ```bash
-python run.py --method fedavg --alpha 0.5 --seed 0 --rounds 3 --out_root scratch/pilot_v1
+make figures OUT=scratch/check
 ```
 
-`run.py` cannot enable test evaluation. Inspect validation metrics and `wall_s`; download/preprocessing are outside the round timer. Benchmark every primary method and memory use before choosing profile A-D. Use `--eval_batch_size` consistently if memory requires smaller evaluation batches. The [recorded pilots](results/step4/README.md) measured 15.17–16.41 steady seconds per round on MPS.
+This runs `analyze.py all`, `hypotheses.py` and `diagnostics.py` and writes into `scratch/check`. Comparing the output with `results/step8/` should show identical tables. `analyze.py all` first checks the final manifest against the frozen winners, targets and source hashes.
 
-## Primary pipeline (selected profile B)
+### Rerun the experiments
+
+CIFAR-10 is downloaded by torchvision into `data/`, which is not committed. On the Apple M4 a round took about 15 seconds. The full study is about 20 hours of compute: 36 tuning runs, 24 final runs and 7 follow-ups.
 
 ```bash
-python sweep.py tune --device mps --eval_batch_size 500 --dry_run
-python sweep.py tune --device mps --eval_batch_size 500
-python sweep.py pick-best --eval_batch_size 500
-python analyze.py suggest-targets
-python analyze.py freeze-targets
-# Record targets and profile in NOTES.md; commit winners, targets, notes and scientific source.
-python sweep.py final --device mps --eval_batch_size 500 --alphas 0.1 0.5 --dry_run
-python sweep.py final --device mps --eval_batch_size 500 --alphas 0.1 0.5
-MPLCONFIGDIR=scratch/mpl python analyze.py all --out results/step7   # original Step 7 outputs
+python run.py --method fedavg --alpha 0.5 --seed 0 --rounds 3 --out_root scratch/pilot   # quick validation-only check
+
+# Rerun the 36 tuning jobs into a new folder
+python sweep.py tune   --device mps --eval_batch_size 500 --tuning_root tuning/rerun
+
+# Rerun the 24 final jobs with the frozen winners and targets
+python sweep.py final  --device mps --eval_batch_size 500 --alphas 0.1 0.5 --runs_root runs/rerun
+
+# Rerun the 7 sensitivity follow-ups
+python sweep.py extend --device mps --eval_batch_size 500 --followup_root tuning/followups_rerun
+python sweep.py tau    --device mps --eval_batch_size 500 --followup_root tuning/followups_rerun
 ```
 
-Defaults: base grid in `tuning/base_v1`, winners in `best_configs_primary.json`, targets in `targets.json`, final runs in `runs/primary_v1`. Exactly nine base configurations per method determine primary winners. All attempts must finish or diverge; at least one valid completed configuration is required per method. Missing/extra/corrupt logs stop selection.
+Use `--dry_run` to list jobs without running them, and `python sweep.py --help` for every option. Selecting new winners (`sweep.py pick-best`) and freezing new targets (`analyze.py freeze-targets`) follow the order set out in [docs/PROTOCOL.md](docs/PROTOCOL.md); write them to new file names so the frozen originals stay intact. Existing output folders are never overwritten. A sweep skips finished jobs and stops if the configuration, source or device differs. An interrupted job is restarted only with `--restart-incomplete`, which keeps the old files under `_interrupted/`. `final` evaluates on the test set only if the winners, targets, protocol, source and lockfile are committed and unchanged.
 
-Final runs require committed, unchanged winners, targets, protocol, source and lockfile. Targets are hash-bound to the selected winners and derived only from primary FedAvg validation. Test tensors and test metrics are enabled only in this final phase. For reduced profiles, use matching `--tune_rounds` on tune, pick-best and follow-up commands; choose final alpha/seeds/rounds according to the protocol.
+Results on other hardware will not be bitwise identical.
 
-## Separate sensitivity study
+## Provenance notes
 
-Completed in step 8 (7/7 runs in `tuning/followups_v1/`). `make figures` reruns the three analysis commands below into `results/step8` (pass `OUT=scratch/check` to verify without overwriting).
+- **`git_dirty`:** almost every run records `git_dirty: true`. The flag counts untracked files, and each sweep creates its output folder before training starts. Provenance rests on the recorded commit and the source and runtime hashes instead. All tuning, final and follow-up runs record the same source hash.
+- **Interrupted attempts:** two final-run attempts were interrupted, kept under `runs/primary_v1/_interrupted/`, and rerun from round 1. One stopped at round 32 and the other during setup. No run diverged.
+- **Wall times:** two FedYogi follow-up runs show inflated wall times because the laptop slept. Their accuracy is unaffected.
+- **Protocol status line:** the sentence in `docs/PROTOCOL.md` saying the compute profile is "pending step 4" is out of date. The reduced profile (α 0.1 and 0.5 only) was chosen after timing pilots. The file is left unedited because its hash is part of every run's source fingerprint.
+- **Upload size:** the per-round upload of 5,641,360 bytes (141,034 parameters × 4 bytes × 10 clients) is analytical. The simulator does not model networking.
 
-```bash
-python sweep.py extend --device mps --eval_batch_size 500 --followup_root tuning/followups_v1
-python sweep.py tau --device mps --eval_batch_size 500 --followup_root tuning/followups_v1
-python analyze.py all --followups tuning/followups_v1 --out results/step8
-python hypotheses.py --followups tuning/followups_v1 --out results/step8
+## Limitations
+
+- One dataset (CIFAR-10), one small model, simulation only.
+- α = 1.0 was not run, so H1 is only partly tested.
+- Hyperparameters were tuned at α = 0.5 and reused at α = 0.1.
+- One tuning seed, three final seeds, one local epoch.
+- The sensitivity follow-ups give the adaptive methods an unequal extra budget. They are reported separately and never change the winners.
+- The adaptive advantage cannot be separated from their larger client learning rate.
+- Results are specific to this hardware and software stack.
+
+## Paper and citation
+
+The working draft, with related work and 16 references, is in [docs/PAPER_DRAFT.md](docs/PAPER_DRAFT.md). It has not been peer reviewed. Please cite the repository until a version is published:
+
 ```
-
-`python diagnostics.py --out results/step8` writes descriptive late-training diagnostics (`table5_diagnostics.*`) from the final-run CSVs; it is post hoc and never feeds selection.
-
-`hypotheses.py` recomputes the H1–H4 decision rules of `docs/PROTOCOL.md` from the raw run CSVs and writes `table4_hypotheses.{md,csv}` plus `table4_hypotheses_detail.json`.
-
-Follow-ups use validation only and do not replace primary winners. Their unequal extra budgets are disclosed. Table 3 always describes the base grid; the sensitivity figure may include follow-ups. Do not merge their output directories into the base grid.
-
-## Recovery and provenance
-
-Sweeps skip only matching complete/diverged jobs. Configuration, scientific-source, runtime or device mismatches stop execution. An interrupted job requires `--restart-incomplete`, which archives its prior files under `_interrupted/` and restarts at round one. There are no checkpoints. `run.py` refuses to overwrite finished runs. Use one writer per output root.
-
-Each run writes `config.json`, `partition.csv`, `rounds.csv`, `status.json`; sweeps add a manifest. Pilots/tuning have no test columns. Numerical divergence is recorded with a reason; finite chance-level accuracy is not automatically labeled divergence. Final analysis rejects missing/interrupted runs, retains full completed curves and reports failures separately.
-
-## Limits
-
-One dataset, small model, simulation only, tuning at alpha 0.5 reused elsewhere, one local epoch, few reporting seeds. GPU results are not guaranteed bitwise identical across hardware. Synthetic checks and benchmarks establish implementation behavior, not CIFAR-10 accuracy or publication findings.
+Does Server-Side Adaptivity Help Under Label Skew? A Tuning-Matched Comparison of
+FedAvg, FedProx, FedAdam and FedYogi. https://github.com/TirthVora-257/flaas, 2026.
+```
