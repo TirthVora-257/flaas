@@ -1,5 +1,7 @@
 # Decision log (one dated line per decision; never edit old lines)
 
+> **Note for readers (added 15 Dec 2026).** The five entries below that begin with "(date):" are an unused template: they were never filled in and record no decision. The dated entries after them are the actual log, and they are left exactly as written. Some of them mention files that were later removed from the repository (`EXPERIMENT_LOG.md`, `START_AND_RUN.md`, `REVIEW_FINDINGS.md`, `scripts/`, `results/step3/`, `results/step4/`, `results/step7/`); those files remain in the Git history, for example at commit 8faec6e.
+
 - 12 Dec: started the rebuild. Protocol fixed in the plan before any CIFAR-10 run: 45k/5k/10k split, 20 clients, 10 per round, 1 local epoch, GroupNorm CNN, Dirichlet alpha in {0.1, 0.5, 1.0}.
 - (date): tests/ pass (FedProx mu=0 equals FedAvg; mu>0 reduces client drift; same seed gives the same curve).
 - (date): time per round on <device> = <seconds>; chosen profile = <A full | B reduced>.
@@ -36,3 +38,4 @@
 - 14 Dec 2026 IST: citation recheck against full texts of all cited papers. Fixed three attributions (per-class Dirichlet partition credited to Yurochkin et al. 2019; Li, Q. et al.'s beta = 0.5 described as their main-experiment value; FedAvg server learning rate attributed to Reddi et al.). Added Kingma and Ba 2015, Ioffe and Szegedy 2015, Karimireddy et al. 2020 and Paszke et al. 2019; McMahan et al. now also cited for rounds-to-target, Reddi et al. for training-loss tuning. References now 16, all cited.
 - 15 Dec 2026 IST: consolidated documentation at the user's request. README.md is the public description; CLAUDE.md is local only (gitignored). Removed EXPERIMENT_LOG.md, START_AND_RUN.md, REVIEW_FINDINGS.md, scripts/, results/step3, results/step4 and results/step7 from the repository (archived locally under the ignored local_archive/; still in git history). NOTES.md stays tracked because sweep.py final requires it committed; docs/PROTOCOL.md stays unedited because it is fingerprinted.
 - 15 Dec 2026 IST: the repository is public. Added an MIT License (copyright holder TirthVora-257) and a License section in README.md. Git history is left unchanged by the user's decision.
+- 15 Dec 2026 IST: documentation-only fixes for reviewers: a reader's note at the top of this file, a claim-to-evidence table in README.md, README notes on the out-of-date PROTOCOL.md lines 90 and 92, and an accurate paper-draft status line. No code, protocol, frozen input or run data changed.
